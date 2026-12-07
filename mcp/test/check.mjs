@@ -53,6 +53,7 @@ assert.deepEqual(tools.map((t) => t.name).sort(), [
   'cymatics_link',
   'cymavis_catalog',
   'cymavis_share',
+  'drone_show_link',
   'sand_track',
   'sand_track_library',
   'storyscape_recipe',
@@ -187,6 +188,49 @@ assert.match((await call('cymatics_link', { tool: 'chladni', f: 432 })).data.sha
   assert.equal(r.isError, false, JSON.stringify(r));
   assert.equal(r.data.tool, 'drone-show');
   assert.match(r.data.work_url, /#show=/);
+}
+
+// 0.5.0: drone show links use the page's own share format and pass its decoder.
+{
+  const r = await call('drone_show_link', {
+    scenes: [
+      { type: 'text', text: '  HELLO   드론 ✨ ', color: '#FFD27A', effect: 'ripple' },
+      { type: 'preset', preset: 'heart' },
+      { type: 'drawing', strokes: [[[20, 100], [150, 20.4], [280, 100], [150, 180], [20, 100]]], color: '#8fe3ff' },
+    ],
+    move: 4,
+    hold: 3,
+    locale: 'ko',
+  });
+  assert.equal(r.isError, false, JSON.stringify(r));
+  const u = new URL(r.data.url);
+  assert.equal(u.pathname, '/ko/drone-show');
+  assert.equal(u.searchParams.get('utm_source'), 'cymavis-mcp');
+  const show = JSON.parse(Buffer.from(u.hash.replace(/^#show=/, ''), 'base64url').toString('utf8'));
+  assert.deepEqual(show.scenes[0], { k: 't', v: 'HELLO 드론 ✨', c: '#ffd27a', e: 'ripple' });
+  assert.deepEqual(show.scenes[1], { k: 'p', v: 'heart', e: 'auto' });
+  assert.deepEqual(show.scenes[2].s[0].slice(0, 4), [20, 100, 150, 20]);
+  assert.equal(show.scatter, 0.5);
+  assert.equal(r.data.loop_seconds, 21);
+  assert.match(r.data.share, /cymavis_share/);
+  const shared = await call('cymavis_share', { work_url: r.data.url, title: 'Drones' });
+  assert.equal(shared.isError, false, JSON.stringify(shared));
+  assert.equal(shared.data.tool, 'drone-show');
+  assert.ok(!shared.data.work_url.includes('utm_'));
+  for (const bad of [
+    { scenes: [] },
+    { scenes: [{ type: 'text', text: 'x'.repeat(25) }] },
+    { scenes: [{ type: 'text', text: '   ' }] },
+    { scenes: [{ type: 'text', text: 'hi', color: 'red' }] },
+    { scenes: [{ type: 'preset', preset: 'star' }] },
+    { scenes: [{ type: 'drawing', strokes: [[[0, 0], [301, 10]]] }] },
+    { scenes: [{ type: 'drawing', strokes: [[[0, 0]]] }] },
+    { scenes: [{ type: 'preset', preset: 'dna' }], move: 1 },
+    { scenes: [{ type: 'preset', preset: 'dna' }], scatter: 2 },
+  ])
+    assert.equal((await call('drone_show_link', bad)).isError, true, JSON.stringify(bad));
+  const many = Array.from({ length: 901 }, (_, i) => [i % 300, (i * 7) % 200]);
+  assert.equal((await call('drone_show_link', { scenes: [{ type: 'drawing', strokes: [many] }] })).isError, true);
 }
 assert.equal((await call('cymavis_catalog', { tool: 'ratio' })).data.tools[0].id, 'ratio-visualizer');
 const examples = [
@@ -329,6 +373,13 @@ try {
   recipe.parentId = 'lineup-first-light-v1';
   recipe.id = 'private-test-artwork';
   recipe.title = 'Private test title';
+  {
+    // 0.5.0: the whole artwork_recipe result (recipe + url + note + share) is accepted as well.
+    const whole = (await call('artwork_recipe', { settings: { seed: 5 } })).data;
+    const r = await call('artwork_render_png', { recipe: whole, output_path: join(artworkDir, 'whole.png') });
+    assert.equal(r.isError, false, r.text);
+    assert.ok((await call('artwork_render_png', { recipe: { ...whole, extra: 1 }, output_path: join(artworkDir, 'whole2.png') })).isError);
+  }
   const rendered = await call('artwork_render_png', { recipe, output_path: output });
   assert.equal(rendered.isError, false, rendered.text);
   assert.equal(new URL(rendered.data.url).searchParams.get('origin'), recipe.parentId);

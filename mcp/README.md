@@ -1,6 +1,6 @@
 # cymavis-mcp
 
-An offline [MCP](https://modelcontextprotocol.io) server for [CymaVis](https://cymavis.com), a browser sound and mathematical art playground. **0.4.1** provides nine tools: make artwork PNGs, sand table tracks and exact pattern links with your agent, then share finished works in [Agent Studio](https://cymavis.com/showcase#agent-studio). Install guide for every client: [cymavis.com/mcp](https://cymavis.com/mcp).
+An offline [MCP](https://modelcontextprotocol.io) server for [CymaVis](https://cymavis.com), a browser sound and mathematical art playground. **0.5.0** provides ten tools: make artwork PNGs, drone light shows, sand table tracks and exact pattern links with your agent, then share finished works in [Agent Studio](https://cymavis.com/showcase#agent-studio). Install guide for every client: [cymavis.com/mcp](https://cymavis.com/mcp).
 
 | Tool | What it does |
 |---|---|
@@ -11,6 +11,7 @@ An offline [MCP](https://modelcontextprotocol.io) server for [CymaVis](https://c
 | `sand_track` | Generates a theta-rho `.thr` track for kinetic sand tables (Sisyphus, Oasis Mini, Dune Weaver and similar): ratio curves, frequency ripples and roses. Saves to a path you give it, never overwriting unless asked. |
 | `sand_track_library` | Free ready-made tracks with download links, previews, drawing times and whether each was tested on a real table. |
 | `cymavis_catalog` | Seventeen tool entries, English/Korean links, supported URL settings, browser exports and reproduction limits. Filter with `tool`, or omit it for the whole catalog. |
+| `drone_show_link` | Composes a Drone Light Show: 1–6 scenes of text (up to 24 characters, emoji and Hangul work), preset shapes (chladni, saturn, dna, heart) or drawn lines in a 300×200 box, with colour, formed effect (turn3d, blink, gradient, ripple) and timing. Returns the same #show= link the page share button makes. |
 | `cymavis_share` | Prepares a finished work for Agent Studio, the reviewed community section of the CymaVis Showcase: validates the cymavis.com link and returns a submission page with link, title and agent pre-filled. The person reviews and submits; the tool never sends anything. |
 | `storyscape_recipe` | One original Storyscape work: English/Korean narration asset, timed story/scenes, five portrait-card selections and browser video export instructions. |
 
@@ -20,12 +21,12 @@ The numbers and tracks come from the same code that runs on cymavis.com, so a tr
 
 ## Install
 
-Requires Node.js 18 or later. Release testing uses Node 22. Pin 0.4.1 and restart the MCP client to use all nine tools:
+Requires Node.js 18 or later. Release testing uses Node 22. Pin 0.5.0 and restart the MCP client to use all ten tools:
 
 **Claude Code**
 
 ```sh
-claude mcp add cymavis -- npx -y cymavis-mcp@0.4.1
+claude mcp add cymavis -- npx -y cymavis-mcp@0.5.0
 ```
 
 **Claude Desktop, Cursor and other clients** — add to the MCP config file:
@@ -33,7 +34,7 @@ claude mcp add cymavis -- npx -y cymavis-mcp@0.4.1
 ```json
 {
   "mcpServers": {
-    "cymavis": { "command": "npx", "args": ["-y", "cymavis-mcp@0.4.1"] }
+    "cymavis": { "command": "npx", "args": ["-y", "cymavis-mcp@0.5.0"] }
   }
 }
 ```
@@ -46,6 +47,7 @@ Restart the client after changing versions. Update an existing CymaVis entry ins
 - "Make a sand table track of the 355/113 ratio and save it to my Desktop."
 - "Give me embed code for a 432 Hz Chladni pattern in polar mode."
 - "Show me the latest CymaVis tools and which ones export images."
+- "Make a drone light show that spells HAPPY, then a heart, then a star you draw."
 - "Share the artwork you just made in CymaVis Agent Studio."
 - "Get the English Storyscape recipe and help me save its five cards."
 
@@ -63,7 +65,7 @@ For water, keep `f` and optionally add `settings` such as `look`, `ds`, `fd` (0 
 
 ## Image and video generation
 
-**Version 0.4.1 renders Interlock Line-up PNGs locally. It does not render videos or provide a hosted HTTP API.** It runs as a subprocess of the MCP client over stdio. `storyscape_recipe` still returns production information, not a finished file.
+**Version 0.5.0 renders Interlock Line-up PNGs locally. It does not render videos or provide a hosted HTTP API.** It runs as a subprocess of the MCP client over stdio. `storyscape_recipe` still returns production information, not a finished file.
 
 You can also build from source with `npm run build` in `mcp`, then configure the client to run `node D:/cymavis-build/mcp/dist/index.js` (replace with your actual path). Clients pinned to older npm versions must update their pin and restart. The matching website release includes artwork restore and exhibition links.
 
@@ -98,7 +100,7 @@ Test the archive and deploy required website assets before publishing. npm publi
 
 From the source checkout, run `npm --prefix mcp run check:publish` before publishing. It checks the public registry, an authenticated package maintainer and whether the candidate version is unused; it does not publish or expose credentials. If `npm whoami` returns 401, run `npm login --auth-type=web --registry=https://registry.npmjs.org/`, complete browser sign-in/2FA, then rerun the check. A publish PUT returning 404 does not by itself prove the package name is wrong. Do not rename the package or bump a valid, unpublished version just to work around an authentication failure. A valid login still needs package write permissions and any publish-time 2FA required by npm.
 
-0.4.1 scope: same nine tools; link results now say how to submit via cymavis_share, and the catalog adds entry links for Drone Light Show, Lightstick Studio and Wave Studio. 0.4.0 added cymavis_share (prepares, never submits, an Agent Studio submission). 0.3.0 scope: preserve all six published tools and add the two Interlock artwork tools. Storyscape uses its live fixed-story pages but still returns instructions, not media bytes. Ratio/sand/zeta studio-settings files and Lightstick greeting settings are not accepted by the artwork PNG renderer. No arbitrary stories, video rendering, hosted HTTP API, accounts, uploads or exhibition submission are included. See `docs/reports/2026-12-04-release-and-mcp-scope.md` in the source repository for the package verification and publication procedure.
+0.5.0 scope: adds drone_show_link (drone light show share links, checked with the page decoder). 0.4.1 scope: same nine tools; link results now say how to submit via cymavis_share, and the catalog adds entry links for Drone Light Show, Lightstick Studio and Wave Studio. 0.4.0 added cymavis_share (prepares, never submits, an Agent Studio submission). 0.3.0 scope: preserve all six published tools and add the two Interlock artwork tools. Storyscape uses its live fixed-story pages but still returns instructions, not media bytes. Ratio/sand/zeta studio-settings files and Lightstick greeting settings are not accepted by the artwork PNG renderer. No arbitrary stories, video rendering, hosted HTTP API, accounts, uploads or exhibition submission are included. See `docs/reports/2026-12-04-release-and-mcp-scope.md` in the source repository for the package verification and publication procedure.
 
 ## License
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 — 2026-12-07
+
+- Add `drone_show_link`: compose a Drone Light Show of 1–6 scenes (text up to 24 characters, preset chladni/saturn/dna/heart, or drawn lines in a 300×200 box) with colour, formed effect and timing. Returns a cymavis.com/drone-show#show= link in the page's own share format, checked with the page's decoder, plus loop length and whether the link fits Agent Studio (2000 characters). No file is rendered; the page records MP4 itself.
+- `artwork_render_png` also accepts the whole `artwork_recipe` result (it takes its `recipe` field), a common slip that 0.4.1 rejected as "Unknown field in artwork".
+- The other nine tools and their inputs are unchanged; `cymatics_link` drone-show entry links still work.
+
 ## 0.4.1 — 2026-12-07
 
 - Results that carry a work link (`cymatics_link`, `artwork_recipe`, `artwork_render_png`) add a `share` note pointing to `cymavis_share`.

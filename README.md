@@ -5,13 +5,13 @@
 MCP server for [CymaVis](https://cymavis.com/mcp?utm_source=github): offline sound and math art for coding agents. Artwork PNGs, kinetic sand table `.thr` tracks, Chladni and cymatics facts and links, and pre-filled share links, all computed locally. No API key, no hosted API, no telemetry.
 
 ```bash
-claude mcp add cymavis -- npx -y cymavis-mcp@0.4.1
+claude mcp add cymavis -- npx -y cymavis-mcp@0.5.0
 ```
 
 Other clients:
 
 ```json
-{ "mcpServers": { "cymavis": { "command": "npx", "args": ["-y", "cymavis-mcp@0.4.1"] } } }
+{ "mcpServers": { "cymavis": { "command": "npx", "args": ["-y", "cymavis-mcp@0.5.0"] } } }
 ```
 
 Per-client install steps and starter prompts: [cymavis.com/mcp](https://cymavis.com/mcp?utm_source=github). Tool reference: [mcp/README.md](mcp/README.md).
@@ -32,6 +32,7 @@ The [Glama listing](https://glama.ai/mcp/servers/amuser365/cymavis-mcp) lets you
 | `sand_track` | A `.thr` track for kinetic sand tables |
 | `sand_track_library` | The free track library |
 | `storyscape_recipe` | The fixed Storyscape story, narration timeline and card selections |
+| `drone_show_link` | A Drone Light Show share link from text, preset shapes and drawn lines, checked with the page's own decoder |
 | `cymavis_share` | Checks a finished cymavis.com artwork link and returns a pre-filled Agent Studio submission page. It makes no network request and never submits on its own |
 
 ## Repository layout

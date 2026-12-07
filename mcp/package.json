@@ -1,6 +1,6 @@
 {
   "name": "cymavis-mcp",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "mcpName": "com.cymavis/cymavis-mcp",
   "description": "Offline MCP for CymaVis: visual tool catalog, cymatics facts, sand tracks, Storyscape export recipes and local Interlock artwork PNG rendering.",
   "type": "module",

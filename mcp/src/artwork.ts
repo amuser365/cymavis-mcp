@@ -67,10 +67,19 @@ function browserPath() {
     );
   return found;
 }
+/** The whole artwork_recipe result is often passed by mistake; take its recipe field then. */
+function unwrapRecipeResult(value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const v = value as Record<string, unknown>;
+  const keys = Object.keys(v);
+  const wrapper = ['recipe', 'url', 'note', 'share'];
+  return v.recipe && typeof v.recipe === 'object' && keys.every((k) => wrapper.includes(k)) ? v.recipe : value;
+}
+
 export async function renderArtworkPng(value: unknown, outputPath: string, overwrite = false) {
   let recipe: ArtworkRecipe;
   try {
-    recipe = parseArtwork(value);
+    recipe = parseArtwork(unwrapRecipeResult(value));
   } catch (e) {
     throw new InputError(e instanceof Error ? e.message : 'Invalid artwork recipe.');
   }

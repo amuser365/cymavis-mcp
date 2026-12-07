@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { makeArtwork, renderArtworkPng } from './artwork';
+import { DRONE_COLORS, DRONE_EFFECTS, DRONE_LIMITS, DRONE_PRESETS, droneShowLink } from './drone';
 import {
   ALLOWED,
   InputError,
@@ -25,7 +26,7 @@ const server = new McpServer(
   { name: 'cymavis', version: __VERSION__ },
   {
     instructions:
-      'CymaVis visualizes sound. Start with cymavis_catalog. Existing tools provide facts, links, sand tracks and Storyscape instructions. Use artwork_recipe for a versioned Interlock Line-up frame and artwork_render_png to save its actual PNG locally using an installed Chrome/Chromium/Edge. No browser is downloaded automatically. To share a finished work, call cymavis_share with its cymavis.com link: it returns a pre-filled Agent Studio submission page for the person to review and submit (it never submits by itself). No video renderer, hosted HTTP API or telemetry. Artwork links need the corresponding website deployment.',
+      'CymaVis visualizes sound. Start with cymavis_catalog. Existing tools provide facts, links, sand tracks and Storyscape instructions. Use drone_show_link to compose a Drone Light Show (text, presets, drawn lines) as a share link. Use artwork_recipe for a versioned Interlock Line-up frame and artwork_render_png to save its actual PNG locally using an installed Chrome/Chromium/Edge. No browser is downloaded automatically. To share a finished work, call cymavis_share with its cymavis.com link: it returns a pre-filled Agent Studio submission page for the person to review and submit (it never submits by itself). No video renderer, hosted HTTP API or telemetry. Artwork links need the corresponding website deployment.',
   },
 );
 
@@ -132,7 +133,7 @@ server.registerTool(
       `- sand: pattern (${ALLOWED.sandPatterns.join('|')}); ratio uses k and turns; ripple uses hz, rings, depth; rose uses petals, twist.`,
       `- meditate: hz (${ALLOWED.meditationTones.join('|')}).`,
       '- New catalog tools: riemann-zeta, snowflake, fractal, spin-illusion, interlock, erdos-discrepancy, yang-mills, sound-orbit, chakra-meditation, singing-bowl, drone-show, lightstick, gravitational-waves, story-lab. Put their URL options in settings; cymavis_catalog lists valid types and ranges.',
-      '- sound-orbit, chakra-meditation, singing-bowl, drone-show, lightstick, gravitational-waves and story-lab support entry links only (no scene or arbitrary text parameters). Drone shows are composed in the browser; its share button makes a #show= link. Story-lab is a live fixed-story beta with browser-local exports.',
+      '- sound-orbit, chakra-meditation, singing-bowl, drone-show, lightstick, gravitational-waves and story-lab support entry links only (no scene or arbitrary text parameters). To compose a drone show with scenes, use drone_show_link. Story-lab is a live fixed-story beta with browser-local exports.',
       'Sound starts only after the visitor presses Play.',
     ].join('\n'),
     inputSchema: {
@@ -226,6 +227,39 @@ server.registerTool(
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   () => run(() => sandLibrary()),
+);
+
+const droneScene = z
+  .object({
+    type: z.enum(['text', 'preset', 'drawing']),
+    text: z.string().max(200).optional().describe('Text scene: up to 24 characters (letters, Hangul, emoji).'),
+    preset: z.enum(DRONE_PRESETS).optional().describe('Preset scene: chladni plate pattern, saturn, dna helix or heart.'),
+    strokes: z
+      .array(z.array(z.array(z.number())))
+      .optional()
+      .describe('Drawing scene: lines as [[x,y],...] in a 300x200 box (y down), up to 900 points per scene.'),
+    color: z.string().optional().describe('#rrggbb for text/drawing; page swatches: ' + DRONE_COLORS.join(' ')),
+    effect: z.enum(DRONE_EFFECTS).optional().describe('Effect once formed (default auto: cycles turn3d, blink, gradient, ripple).'),
+  })
+  .strict();
+
+server.registerTool(
+  'drone_show_link',
+  {
+    title: 'Drone light show link',
+    description:
+      'Compose a CymaVis Drone Light Show: 1–6 scenes (text, preset shape or drawn lines) that a fleet of 600–900 drone lights flies between above a night sea. Returns a cymavis.com/drone-show#show= link in the same format as the page share button, checked with the page decoder. Timing: move ' +
+      DRONE_LIMITS.move.join('–') + ' s (default 4.5), hold ' + DRONE_LIMITS.hold.join('–') + ' s (default 5), scatter 0–1 (default 0.5). No file is rendered; the page records MP4 itself.',
+    inputSchema: {
+      scenes: z.array(droneScene).min(1).max(6),
+      move: z.number().optional().describe('Seconds flying between shapes.'),
+      hold: z.number().optional().describe('Seconds each shape stays formed.'),
+      scatter: z.number().optional().describe('How far drones bloom apart while flying, 0–1.'),
+      locale,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  (args) => run(() => droneShowLink(args)),
 );
 
 server.registerTool(
