@@ -9,6 +9,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         node: [18, 22]
     defaults:
@@ -16,6 +17,9 @@ jobs:
         working-directory: mcp
     steps:
       - uses: actions/checkout@v4
+      # Ubuntu 24.04 runners block the unprivileged user namespaces Chrome's sandbox needs (artwork_render_png test).
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+        working-directory: .
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
