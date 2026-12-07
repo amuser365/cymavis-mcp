@@ -22,19 +22,21 @@ const RATIO_PAGE_COLORS = [
   'comet',
 ];
 
+// cymavis_submit never reaches the live database from tests: it goes to the Firestore emulator when
+// FIRESTORE_EMULATOR_HOST is set, otherwise to an address that refuses connections.
+const EMULATOR = process.env.FIRESTORE_EMULATOR_HOST;
+const SUBMIT_ENDPOINT = EMULATOR
+  ? `http://${EMULATOR}/v1/projects/cymavis/databases/(default)/documents`
+  : 'http://127.0.0.1:9/v1/projects/cymavis/databases/(default)/documents';
 const client = new Client({ name: 'cymavis-mcp-check', version: '0.0.0' });
 await client.connect(
   new StdioClientTransport({
     command: process.execPath,
     args: ['dist/index.js'],
-    ...(process.env.CYMAVIS_CHROME
-      ? {
-          env: {
-            ...Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== undefined)),
-            CYMAVIS_CHROME: process.env.CYMAVIS_CHROME,
-          },
-        }
-      : {}),
+    env: {
+      ...Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== undefined)),
+      CYMAVIS_SUBMIT_ENDPOINT: SUBMIT_ENDPOINT,
+    },
   }),
 );
 
@@ -53,6 +55,7 @@ assert.deepEqual(tools.map((t) => t.name).sort(), [
   'cymatics_link',
   'cymavis_catalog',
   'cymavis_share',
+  'cymavis_submit',
   'drone_show_link',
   'sand_track',
   'sand_track_library',
@@ -79,6 +82,47 @@ assert.deepEqual(tools.map((t) => t.name).sort(), [
   for (const bad of ['https://evil.com/interlock', 'http://cymavis.com/chladni', 'https://cymavis.com/privacy', 'not a url'])
     assert.equal((await call('cymavis_share', { work_url: bad })).isError, true, bad);
   assert.equal((await call('cymavis_share', { work_url: 'https://cymavis.com/chladni', agent: 'robot' })).isError, true);
+}
+
+// Agent Studio submit: refuses without confirm, same checks as the website, one write.
+{
+  const base = {
+    work_url: 'https://cymavis.com/water?f=528&color=gold&utm_source=cymavis-mcp',
+    title: 'Gold at 528',
+    pen_name: 'test-pen',
+    license: 'cc-by',
+    agent: 'claude-code',
+    note: 'Made in the MCP test.',
+    recipe: { tool: 'water', f: 528 },
+  };
+  const tool = tools.find((t) => t.name === 'cymavis_submit');
+  assert.equal(tool.annotations.openWorldHint, true);
+  assert.match(tool.description, /explicit yes/);
+  for (const t of tools.filter((x) => x.name !== 'cymavis_submit')) assert.notEqual(t.annotations?.openWorldHint, true, t.name);
+  const noConfirm = await call('cymavis_submit', { ...base, confirm: false });
+  assert.equal(noConfirm.isError, true);
+  assert.match(noConfirm.text, /Not submitted/);
+  const linkInNote = await call('cymavis_submit', { ...base, confirm: true, note: 'see https://spam.example' });
+  assert.equal(linkInNote.isError, true);
+  assert.match(linkInNote.text, /note: .*no links/);
+  const badUrl = await call('cymavis_submit', { ...base, confirm: true, work_url: 'https://evil.com/water' });
+  assert.equal(badUrl.isError, true);
+  const sent = await call('cymavis_submit', { ...base, confirm: true });
+  if (EMULATOR) {
+    assert.equal(sent.isError, false, sent.text);
+    assert.equal(sent.data.published, true);
+    assert.equal(sent.data.work_url, 'https://cymavis.com/water?f=528&color=gold');
+    assert.equal(sent.data.tool, 'water');
+    assert.match(sent.data.id, /^[0-9a-f-]{36}$/);
+    const doc = await (await fetch(`${SUBMIT_ENDPOINT}/agentStudioSubmissions/${sent.data.id}`)).json();
+    assert.equal(doc.fields.source.stringValue, 'mcp');
+    assert.equal(doc.fields.status.stringValue, 'published');
+    assert.equal(doc.fields.recipe.stringValue, '{"tool":"water","f":528}');
+    console.log('cymavis_submit wrote one published document to the emulator.');
+  } else {
+    assert.equal(sent.isError, true);
+    assert.match(sent.text, /request failed.*showcase\/submit\?url=/s);
+  }
 }
 
 // Frequency facts

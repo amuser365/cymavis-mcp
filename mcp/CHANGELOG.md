@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 — 2026-12-07
+
+- Add `cymavis_submit`: publishes a finished work in Agent Studio on the CymaVis Showcase from the chat. Requires `confirm: true`, which the tool description reserves for after the person has seen the link, title, pen name, optional link, note and license and agreed. Same checks as the website form (shared `validateSubmission`; no links in title, pen name or note), utm parameters removed from the work link, recipe accepted as an object or JSON string. One HTTPS write to the CymaVis Firestore database; the work is public right away (post-moderation: reported works are hidden). Returns a reference for removal requests. On failure nothing is published and a pre-filled form link is returned instead.
+- This is the first and only tool that makes a network request; every other tool remains offline and the server still collects no telemetry. Only `cymavis_submit` has `openWorldHint: true`.
+- `cymavis_share` and link results describe the new instant publishing; inputs unchanged.
+
 ## 0.5.0 — 2026-12-07
 
 - Add `drone_show_link`: compose a Drone Light Show of 1–6 scenes (text up to 24 characters, preset chladni/saturn/dna/heart, or drawn lines in a 300×200 box) with colour, formed effect and timing. Returns a cymavis.com/drone-show#show= link in the page's own share format, checked with the page's decoder, plus loop length and whether the link fits Agent Studio (2000 characters). No file is rendered; the page records MP4 itself.

@@ -2,19 +2,19 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.cymavis/cymavis-mcp",
   "title": "CymaVis",
-  "description": "Offline sound and math art for agents: artwork PNGs, sand table tracks, cymatics links, sharing.",
+  "description": "Sound and math art for agents: artwork PNGs, drone shows, sand tracks, cymatics links, publishing.",
   "websiteUrl": "https://cymavis.com/mcp",
   "repository": {
     "url": "https://github.com/amuser365/cymavis-mcp",
     "source": "github",
     "subfolder": "mcp"
   },
-  "version": "0.5.0",
+  "version": "0.6.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "cymavis-mcp",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "transport": {
         "type": "stdio"
       }

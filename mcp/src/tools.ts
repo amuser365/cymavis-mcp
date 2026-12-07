@@ -1,5 +1,6 @@
 // CymaVis MCP tool logic. Reuses the site's own modules (bundled at build time), so numbers,
-// patterns and .thr files match what cymavis.com shows. No network access, no telemetry:
+// patterns and .thr files match what cymavis.com shows. No telemetry. The only network request is
+// cymavis_submit (one Firestore write, after the person confirms); everything else is offline:
 // links carry utm_source=cymavis-mcp so the site can count visits that came from an assistant.
 import { writeFileSync, existsSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
@@ -34,7 +35,18 @@ import { CATALOG_EXTENSIONS, catalogQuery } from '../../src/lib/tool-catalog';
 import { toolsData } from '../../src/lib/open-data';
 import { storyForLocale } from '../../src/content/storyscape';
 import { CARD_SIZE, storyCards } from '../../src/lib/storyscape/cards';
-import { AGENTS, LIMITS as STUDIO_LIMITS, workTool, type Agent } from '../../src/lib/agent-studio';
+import { webcrypto } from 'node:crypto';
+import {
+  AGENTS,
+  LICENSES,
+  LIMITS as STUDIO_LIMITS,
+  submitWork,
+  validateSubmission,
+  workTool,
+  type Agent,
+  type License,
+  type SubmissionError,
+} from '../../src/lib/agent-studio';
 
 export const SITE = 'https://cymavis.com';
 const UTM = 'utm_source=cymavis-mcp&utm_medium=agent';
@@ -99,7 +111,7 @@ export function frequencyInfo(hz: number, locale: 'en' | 'ko' = 'en') {
 
 /** Added to results that carry a work link, so agents know how a finished work reaches the Showcase. */
 export const SHARE_HINT =
-  'To submit a finished work to the CymaVis Showcase (Agent Studio), call cymavis_share with its url. It only prepares a pre-filled page; the person reviews and submits.';
+  'To publish a finished work in the CymaVis Showcase (Agent Studio): show the person the title, pen name and license, get their explicit OK, then call cymavis_submit with confirm: true. Or call cymavis_share for a pre-filled form they submit themselves.';
 
 export type LinkTool =
   | 'chladni'
@@ -458,10 +470,11 @@ export const SHARE_AGENTS = AGENTS;
  * Prepares an Agent Studio submission: validates the work link the same way the website does and
  * returns a pre-filled submission page. Never submits anything; a person reviews and agrees there.
  */
-export function shareLink(o: { workUrl: string; title?: string; agent?: Agent; locale?: 'en' | 'ko' }) {
+/** Validates a work link like the website does and drops utm_ parameters. */
+function cleanWorkUrl(raw: string): { clean: string; tool: string } {
   let work: URL;
   try {
-    work = new URL(o.workUrl.trim());
+    work = new URL(raw.trim());
   } catch {
     throw new InputError('work_url must be a full https://cymavis.com link to a tool page or Showcase work.');
   }
@@ -470,8 +483,13 @@ export function shareLink(o: { workUrl: string; title?: string; agent?: Agent; l
   const tool = workTool(clean);
   if (!tool || clean.length > STUDIO_LIMITS.workUrl)
     throw new InputError(
-      'work_url is not an accepted CymaVis work link. Use the https://cymavis.com link returned by artwork_recipe, cymatics_link or a page share button.',
+      'work_url is not an accepted CymaVis work link. Use the https://cymavis.com link returned by artwork_recipe, cymatics_link, drone_show_link or a page share button.',
     );
+  return { clean, tool };
+}
+
+export function shareLink(o: { workUrl: string; title?: string; agent?: Agent; locale?: 'en' | 'ko' }) {
+  const { clean, tool } = cleanWorkUrl(o.workUrl);
   const title = (o.title ?? '').trim().replace(/\s+/g, ' ').slice(0, STUDIO_LIMITS.title);
   const q = new URLSearchParams({ url: clean });
   if (title) q.set('title', title);
@@ -485,8 +503,9 @@ export function shareLink(o: { workUrl: string; title?: string; agent?: Agent; l
     next_steps: [
       'Give submit_url to the person. It opens the Agent Studio form with the work link, title and agent filled in.',
       'They add a pen name, optionally their own https:// link, a short note, the recipe JSON if there is one, and a license (CC BY 4.0 or CC0).',
-      'They tick the agreement and press submit themselves. This tool never submits or sends anything.',
-      'Every submission is reviewed by hand; selected works appear in Agent Studio on the CymaVis Showcase.',
+      'They tick the agreement and press publish themselves. This tool never submits or sends anything.',
+      'The work appears in Agent Studio on the CymaVis Showcase right away; works that break the rules are hidden after a report or a check.',
+      'Alternative: after the person explicitly agrees in the chat, cymavis_submit with confirm: true publishes it directly.',
     ],
     limits: {
       title_max: STUDIO_LIMITS.title,
@@ -494,5 +513,83 @@ export function shareLink(o: { workUrl: string; title?: string; agent?: Agent; l
       recipe_max_chars: STUDIO_LIMITS.recipe,
       personal_data: 'Do not put real names, emails or phone numbers in the form.',
     },
+  };
+}
+
+// ---------- Agent Studio submit (the only network request) ----------
+
+export const SUBMIT_LICENSES = LICENSES;
+
+const FIELD_HELP: Record<SubmissionError, string> = {
+  title: `title: 1–${STUDIO_LIMITS.title} characters, one line, no links`,
+  penName: `pen_name: 1–${STUDIO_LIMITS.penName} characters, one line, no links, not a real name unless the person wants it`,
+  creatorUrl: `creator_url: empty or an https:// address up to ${STUDIO_LIMITS.creatorUrl} characters`,
+  note: `note: up to ${STUDIO_LIMITS.note} characters, no links`,
+  workUrl: 'work_url: a https://cymavis.com link to a tool page or Showcase work',
+  recipe: `recipe: a JSON object up to ${STUDIO_LIMITS.recipe} characters`,
+  agent: `agent: one of ${AGENTS.join(', ')}`,
+  license: 'license: cc-by or cc0',
+};
+
+export interface SubmitInput {
+  workUrl: string;
+  title: string;
+  penName: string;
+  license: License;
+  confirm: boolean;
+  creatorUrl?: string;
+  agent?: Agent;
+  note?: string;
+  recipe?: string | Record<string, unknown>;
+  locale?: 'en' | 'ko';
+}
+
+/**
+ * Publishes a work in Agent Studio with one Firestore write (the same request and checks as the
+ * website form). Only after the person has seen what will be published and agreed: confirm must be
+ * true. CYMAVIS_SUBMIT_ENDPOINT overrides the Firestore documents URL (tests use the emulator).
+ */
+export async function submitToStudio(o: SubmitInput) {
+  if (o.confirm !== true)
+    throw new InputError(
+      'Not submitted. Show the person the title, pen name, optional link, note and license, tell them it will be public in the CymaVis Showcase right away (privacy: https://cymavis.com/privacy#agent-studio), and call again with confirm: true only after they say yes.',
+    );
+  const { clean, tool } = cleanWorkUrl(o.workUrl);
+  const recipe = o.recipe === undefined ? '' : typeof o.recipe === 'string' ? o.recipe : JSON.stringify(o.recipe);
+  const input = {
+    title: o.title.trim(),
+    penName: o.penName.trim(),
+    creatorUrl: (o.creatorUrl ?? '').trim(),
+    agent: o.agent ?? 'other',
+    note: (o.note ?? '').trim(),
+    workUrl: clean,
+    recipe: recipe.trim(),
+    license: o.license,
+    locale: o.locale ?? 'en',
+  } as const;
+  const errors = validateSubmission(input);
+  if (errors.length) throw new InputError(`Not submitted. Fix: ${errors.map((e) => FIELD_HELP[e]).join('; ')}.`);
+  // Node 18 has fetch but no global Web Crypto (randomUUID) unless flagged.
+  const g = globalThis as { crypto?: unknown };
+  if (!g.crypto) g.crypto = webcrypto;
+  const base = process.env.CYMAVIS_SUBMIT_ENDPOINT || undefined;
+  let id: string;
+  try {
+    id = await submitWork(input, 'mcp', base);
+  } catch (err) {
+    const fallback = shareLink({ workUrl: clean, title: input.title, agent: input.agent, locale: input.locale });
+    throw new InputError(
+      `Not submitted: the request failed (${String((err as Error).message ?? err).slice(0, 160)}). Nothing was published. Try again later, or give the person this pre-filled form instead: ${fallback.submit_url}`,
+    );
+  }
+  const loc = input.locale;
+  return {
+    published: true,
+    reference: id.slice(0, 8),
+    id,
+    work_url: clean,
+    tool,
+    gallery_url: siteLink('/showcase', '', loc) + '#agent-studio',
+    note: 'Published in Agent Studio on the CymaVis Showcase. It may take a moment to appear. To have it removed, the person can email help@cymavis.com with the reference.',
   };
 }

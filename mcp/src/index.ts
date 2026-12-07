@@ -12,7 +12,9 @@ import {
   sandLibrary,
   sandTrack,
   shareLink,
+  submitToStudio,
   SHARE_AGENTS,
+  SUBMIT_LICENSES,
   SHARE_HINT,
   toolCatalog,
   storyscapeRecipe,
@@ -26,7 +28,7 @@ const server = new McpServer(
   { name: 'cymavis', version: __VERSION__ },
   {
     instructions:
-      'CymaVis visualizes sound. Start with cymavis_catalog. Existing tools provide facts, links, sand tracks and Storyscape instructions. Use drone_show_link to compose a Drone Light Show (text, presets, drawn lines) as a share link. Use artwork_recipe for a versioned Interlock Line-up frame and artwork_render_png to save its actual PNG locally using an installed Chrome/Chromium/Edge. No browser is downloaded automatically. To share a finished work, call cymavis_share with its cymavis.com link: it returns a pre-filled Agent Studio submission page for the person to review and submit (it never submits by itself). No video renderer, hosted HTTP API or telemetry. Artwork links need the corresponding website deployment.',
+      'CymaVis visualizes sound. Start with cymavis_catalog. Existing tools provide facts, links, sand tracks and Storyscape instructions. Use drone_show_link to compose a Drone Light Show (text, presets, drawn lines) as a share link. Use artwork_recipe for a versioned Interlock Line-up frame and artwork_render_png to save its actual PNG locally using an installed Chrome/Chromium/Edge. No browser is downloaded automatically. To share a finished work in Agent Studio (the community section of the CymaVis Showcase, published right away): either call cymavis_share for a pre-filled form the person submits, or, after showing the person exactly what will be public and getting their explicit OK, call cymavis_submit with confirm: true. cymavis_submit is the only tool that makes a network request. No video renderer, hosted HTTP API or telemetry. Artwork links need the corresponding website deployment.',
   },
 );
 
@@ -267,7 +269,7 @@ server.registerTool(
   {
     title: 'Share a work in Agent Studio',
     description:
-      'Prepare a CymaVis work for Agent Studio, the reviewed community section of the CymaVis Showcase. Pass the https://cymavis.com link of a finished work (from artwork_recipe, cymatics_link or a page share button). Returns the cleaned work link, the tool it opens and a submission page with the link, title and agent pre-filled. The person adds a pen name, optional own link, note, recipe JSON and license, then submits after agreeing. This tool makes no network request and never submits.',
+      'Prepare a CymaVis work for Agent Studio, the community section of the CymaVis Showcase. Pass the https://cymavis.com link of a finished work (from artwork_recipe, cymatics_link, drone_show_link or a page share button). Returns the cleaned work link, the tool it opens and a submission page with the link, title and agent pre-filled. The person adds a pen name, optional own link, note, recipe JSON and license, then publishes after agreeing. This tool makes no network request and never submits. To publish from the chat instead, use cymavis_submit.',
     inputSchema: {
       work_url: z.string().max(2000).describe('Full https://cymavis.com link that opens the work.'),
       title: z.string().max(200).optional().describe('Suggested title (trimmed to 60 characters).'),
@@ -277,6 +279,43 @@ server.registerTool(
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   ({ work_url, title, agent, locale }) => run(() => shareLink({ workUrl: work_url, title, agent, locale })),
+);
+
+server.registerTool(
+  'cymavis_submit',
+  {
+    title: 'Publish a work in Agent Studio',
+    description:
+      'Publish a finished CymaVis work in Agent Studio on the CymaVis Showcase. It becomes public right away (anyone can read the title, pen name, link, note, recipe and license; reported works are hidden). ' +
+      'BEFORE calling: show the person the work link, title, pen name, optional link, note and license, say it will be public at once under that license, and get their explicit yes in this conversation. Never invent a pen name or submit on your own initiative. ' +
+      'Then call with confirm: true; without it nothing is sent. This is the only CymaVis tool that makes a network request: one write to the CymaVis Firestore database, with the same checks as the website form (no links in title, pen name or note; no personal data). Returns a reference the person can use to ask for removal (help@cymavis.com).',
+    inputSchema: {
+      work_url: z.string().max(2000).describe('Full https://cymavis.com link that opens the work.'),
+      title: z.string().max(200).describe('Title the person approved, up to 60 characters, no links.'),
+      pen_name: z.string().max(200).describe('Pen name the person chose, up to 40 characters, no links. Not their real name unless they ask.'),
+      license: z.enum(SUBMIT_LICENSES).describe('cc-by (CC BY 4.0, reuse with credit) or cc0 (no rights reserved), as the person chose.'),
+      confirm: z.boolean().describe('true only after the person explicitly agreed to publish exactly these values.'),
+      creator_url: z.string().max(400).optional().describe('Optional https:// link of the person (site, GitHub, X), shown next to the pen name.'),
+      agent: z.enum(SHARE_AGENTS).optional().describe('The client used to make it, e.g. claude-code, codex, cursor.'),
+      note: z.string().max(1000).optional().describe('Optional short note on how it was made, up to 280 characters, no links.'),
+      recipe: z
+        .union([z.string(), z.record(z.string(), z.unknown())])
+        .optional()
+        .describe('Optional recipe JSON (object or JSON string) such as the artwork_recipe result, up to 20,000 characters.'),
+      locale,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  },
+  async ({ work_url, title, pen_name, license, confirm, creator_url, agent, note, recipe, locale }) => {
+    try {
+      return json(
+        await submitToStudio({ workUrl: work_url, title, penName: pen_name, license, confirm, creatorUrl: creator_url, agent, note, recipe, locale }),
+      );
+    } catch (err) {
+      if (err instanceof InputError) return { isError: true, content: [{ type: 'text' as const, text: err.message }] };
+      throw err;
+    }
+  },
 );
 
 await server.connect(new StdioServerTransport());
