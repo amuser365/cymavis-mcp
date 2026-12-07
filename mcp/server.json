@@ -4,12 +4,17 @@
   "title": "CymaVis",
   "description": "Offline sound and math art for agents: artwork PNGs, sand table tracks, cymatics links, sharing.",
   "websiteUrl": "https://cymavis.com/mcp",
-  "version": "0.4.0",
+  "repository": {
+    "url": "https://github.com/amuser365/cymavis-mcp",
+    "source": "github",
+    "subfolder": "mcp"
+  },
+  "version": "0.4.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "cymavis-mcp",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "transport": {
         "type": "stdio"
       }

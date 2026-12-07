@@ -10,7 +10,7 @@ import { artworkFromQuery } from './artwork-recipe';
 import { SIGMA_MIN, SIGMA_MAX, ZETA_T_MAX } from './zeta';
 import { DISH_SCALE_MIN, DISH_SCALE_MAX } from './cymatics/dish-modes';
 
-export const CATALOG_VERSION = '2026-12-04.1';
+export const CATALOG_VERSION = '2026-12-07.1';
 export interface CatalogParam {
   name: string;
   type: 'number' | 'integer' | 'enum';
@@ -179,6 +179,29 @@ export const CATALOG_EXTENSIONS: readonly CatalogEntry[] = [
     params: [],
     exports: [],
     reproduction: 'Entry link only. Interact with the bowl in the browser.',
+  },
+  {
+    id: 'drone-show',
+    name: 'Drone Light Show Maker',
+    params: [],
+    exports: ['browser-video'],
+    reproduction:
+      'Entry link only. Words, emoji, drawings and preset shapes are arranged in the browser; its share button makes a #show= link that reopens the same show (photos are never included). cymavis_share accepts that link.',
+  },
+  {
+    id: 'lightstick',
+    name: 'Lightstick Studio',
+    params: [],
+    exports: ['png'],
+    reproduction: 'Entry link only. The message and colors are set in the browser and are not URL settings.',
+  },
+  {
+    id: 'gravitational-waves',
+    name: 'Wave Studio and Gravitational Waves',
+    params: [],
+    exports: ['png'],
+    reproduction:
+      'Entry link only. Wave Studio (a synthetic chirp of sound and light) and the GW150914 observation view are tuned in the browser. Normalized, audible renderings; not raw strain.',
   },
   {
     id: 'story-lab',

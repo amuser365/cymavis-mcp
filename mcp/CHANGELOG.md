@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 — 2026-12-07
+
+- Results that carry a work link (`cymatics_link`, `artwork_recipe`, `artwork_render_png`) add a `share` note pointing to `cymavis_share`.
+- Catalog adds entry links for Drone Light Show Maker, Lightstick Studio and Wave Studio (20 entries, catalog 2026-12-07.1, same source as /data/tools.json). Their pages are set up in the browser, so they take no URL settings; `cymavis_share` accepts a drone show's #show= link.
+- package.json and server.json link the public source repository (github.com/amuser365/cymavis-mcp, subfolder mcp). Lockfile: cross-spawn 7.1.2.
+
 ## 0.4.0 — 2026-12-07
 
 - Add `cymavis_share`: validates a finished work's cymavis.com link with the same rules as the website, strips tracking parameters from the work link, and returns an Agent Studio submission page with link, title and agent pre-filled. It makes no network request and never submits; a person reviews, agrees and submits.

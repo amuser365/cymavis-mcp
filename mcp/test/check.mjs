@@ -165,7 +165,7 @@ assert.ok(lib.data.tracks.every((t) => t.thr.endsWith('.thr')));
 
 // Latest catalog and settings are bundled offline from the same source as /data/tools.json.
 const catalog = await call('cymavis_catalog');
-assert.equal(catalog.data.tools.length, 17);
+assert.equal(catalog.data.tools.length, 20);
 assert.equal(catalog.data.rendersMediaFiles, true);
 assert.equal(catalog.data.mediaRendering.video, false);
 for (const item of catalog.data.tools) {
@@ -173,6 +173,21 @@ for (const item of catalog.data.tools) {
   assert.equal(new URL(item.links.ko).pathname, `/ko/${item.id}`);
 }
 assert.ok((await call('cymavis_catalog', { tool: 'unknown' })).isError);
+// 0.4.1: entry links for newer pages, and link results point agents to cymavis_share.
+for (const id of ['drone-show', 'lightstick', 'gravitational-waves']) {
+  const r = await call('cymatics_link', { tool: id });
+  assert.equal(new URL(r.data.url).pathname, `/${id}`);
+  assert.match(r.data.share, /cymavis_share/);
+  assert.equal((await call('cymatics_link', { tool: id, settings: { seed: 1 } })).isError, true);
+}
+assert.match((await call('cymatics_link', { tool: 'chladni', f: 432 })).data.share, /cymavis_share/);
+{
+  const show = Buffer.from(JSON.stringify({ scenes: [{ k: 't', v: 'HELLO', c: '#ffcc66', e: 'auto' }], move: 4, hold: 3, scatter: 0.5 })).toString('base64url');
+  const r = await call('cymavis_share', { work_url: `https://cymavis.com/drone-show#show=${show}`, title: 'Hello drones' });
+  assert.equal(r.isError, false, JSON.stringify(r));
+  assert.equal(r.data.tool, 'drone-show');
+  assert.match(r.data.work_url, /#show=/);
+}
 assert.equal((await call('cymavis_catalog', { tool: 'ratio' })).data.tools[0].id, 'ratio-visualizer');
 const examples = [
   ['water', { f: 528, look: 'light', color: 'gold', ds: 1.2, fd: 1, f2: 440, mx: 35 }],

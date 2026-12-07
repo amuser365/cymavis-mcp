@@ -12,6 +12,7 @@ import {
   sandTrack,
   shareLink,
   SHARE_AGENTS,
+  SHARE_HINT,
   toolCatalog,
   storyscapeRecipe,
   type LinkParams,
@@ -73,14 +74,15 @@ server.registerTool(
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   ({ settings, phase, width, height, locale, motion }) =>
-    run(() =>
-      makeArtwork(settings, phase, {
+    run(() => ({
+      ...makeArtwork(settings, phase, {
         ...(width !== undefined ? { width } : {}),
         ...(height !== undefined ? { height } : {}),
         ...(locale ? { locale } : {}),
         ...(motion ? { motion } : {}),
       }),
-    ),
+      share: SHARE_HINT,
+    })),
 );
 
 server.registerTool(
@@ -98,7 +100,7 @@ server.registerTool(
   },
   async ({ recipe, output_path, overwrite }) => {
     try {
-      return json(await renderArtworkPng(recipe, output_path, overwrite));
+      return json({ ...(await renderArtworkPng(recipe, output_path, overwrite)), share: SHARE_HINT });
     } catch (e) {
       if (e instanceof InputError) return { isError: true, content: [{ type: 'text' as const, text: e.message }] };
       throw e;
@@ -129,8 +131,8 @@ server.registerTool(
       `- ratio: k (${ALLOWED.ratioPresets.join('|')} or a number −20…20, not 1), color (${ALLOWED.ratioColors.join('|')}), speed (0.1–5).`,
       `- sand: pattern (${ALLOWED.sandPatterns.join('|')}); ratio uses k and turns; ripple uses hz, rings, depth; rose uses petals, twist.`,
       `- meditate: hz (${ALLOWED.meditationTones.join('|')}).`,
-      '- New catalog tools: riemann-zeta, snowflake, fractal, spin-illusion, interlock, erdos-discrepancy, yang-mills, sound-orbit, chakra-meditation, singing-bowl, story-lab. Put their URL options in settings; cymavis_catalog lists valid types and ranges.',
-      '- sound-orbit, chakra-meditation, singing-bowl and story-lab support entry links only (no scene or arbitrary text parameters). Story-lab is a live fixed-story beta with browser-local exports.',
+      '- New catalog tools: riemann-zeta, snowflake, fractal, spin-illusion, interlock, erdos-discrepancy, yang-mills, sound-orbit, chakra-meditation, singing-bowl, drone-show, lightstick, gravitational-waves, story-lab. Put their URL options in settings; cymavis_catalog lists valid types and ranges.',
+      '- sound-orbit, chakra-meditation, singing-bowl, drone-show, lightstick, gravitational-waves and story-lab support entry links only (no scene or arbitrary text parameters). Drone shows are composed in the browser; its share button makes a #show= link. Story-lab is a live fixed-story beta with browser-local exports.',
       'Sound starts only after the visitor presses Play.',
     ].join('\n'),
     inputSchema: {
@@ -155,7 +157,7 @@ server.registerTool(
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
-  ({ tool, ...params }) => run(() => patternLink(tool, params as LinkParams)),
+  ({ tool, ...params }) => run(() => ({ ...patternLink(tool, params as LinkParams), share: SHARE_HINT })),
 );
 
 server.registerTool(

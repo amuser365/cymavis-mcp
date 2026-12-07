@@ -5,13 +5,13 @@
 MCP server for [CymaVis](https://cymavis.com/mcp?utm_source=github): offline sound and math art for coding agents. Artwork PNGs, kinetic sand table `.thr` tracks, Chladni and cymatics facts and links, and pre-filled share links, all computed locally. No API key, no hosted API, no telemetry.
 
 ```bash
-claude mcp add cymavis -- npx -y cymavis-mcp@0.4.0
+claude mcp add cymavis -- npx -y cymavis-mcp@0.4.1
 ```
 
 Other clients:
 
 ```json
-{ "mcpServers": { "cymavis": { "command": "npx", "args": ["-y", "cymavis-mcp@0.4.0"] } } }
+{ "mcpServers": { "cymavis": { "command": "npx", "args": ["-y", "cymavis-mcp@0.4.1"] } } }
 ```
 
 Per-client install steps and starter prompts: [cymavis.com/mcp](https://cymavis.com/mcp?utm_source=github). Tool reference: [mcp/README.md](mcp/README.md).

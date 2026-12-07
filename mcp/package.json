@@ -1,6 +1,6 @@
 {
   "name": "cymavis-mcp",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "mcpName": "com.cymavis/cymavis-mcp",
   "description": "Offline MCP for CymaVis: visual tool catalog, cymatics facts, sand tracks, Storyscape export recipes and local Interlock artwork PNG rendering.",
   "type": "module",
@@ -34,7 +34,12 @@
     "sisyphus",
     "frequency"
   ],
-  "homepage": "https://cymavis.com",
+  "homepage": "https://cymavis.com/mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amuser365/cymavis-mcp.git",
+    "directory": "mcp"
+  },
   "license": "MIT",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

@@ -20,7 +20,7 @@ import { CATALOG_EXTENSIONS, CATALOG_VERSION } from '@/lib/tool-catalog';
 
 export const DATA_SCHEMA_VERSION = 1;
 // Bump by hand when the content changes; a build-time clock would change on every deploy.
-export const DATA_UPDATED = '2026-12-04';
+export const DATA_UPDATED = '2026-12-07';
 
 const ATTRIBUTION = {
   license: 'Free to read, quote and link. Please credit "CymaVis (cymavis.com)" and link to the page you used.',

@@ -97,6 +97,10 @@ export function frequencyInfo(hz: number, locale: 'en' | 'ko' = 'en') {
 
 // ---------- links ----------
 
+/** Added to results that carry a work link, so agents know how a finished work reaches the Showcase. */
+export const SHARE_HINT =
+  'To submit a finished work to the CymaVis Showcase (Agent Studio), call cymavis_share with its url. It only prepares a pre-filled page; the person reviews and submits.';
+
 export type LinkTool =
   | 'chladni'
   | 'embed'
@@ -114,6 +118,9 @@ export type LinkTool =
   | 'sound-orbit'
   | 'chakra-meditation'
   | 'singing-bowl'
+  | 'drone-show'
+  | 'lightstick'
+  | 'gravitational-waves'
   | 'story-lab';
 export const LINK_TOOLS: LinkTool[] = [
   'chladni',
