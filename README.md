@@ -1,5 +1,7 @@
 # cymavis-mcp
 
+[![amuser365/cymavis-mcp MCP server](https://glama.ai/mcp/servers/amuser365/cymavis-mcp/badges/score.svg)](https://glama.ai/mcp/servers/amuser365/cymavis-mcp)
+
 MCP server for [CymaVis](https://cymavis.com/mcp?utm_source=github): offline sound and math art for coding agents. Artwork PNGs, kinetic sand table `.thr` tracks, Chladni and cymatics facts and links, and pre-filled share links, all computed locally. No API key, no hosted API, no telemetry.
 
 ```bash
@@ -13,6 +15,10 @@ Other clients:
 ```
 
 Per-client install steps and starter prompts: [cymavis.com/mcp](https://cymavis.com/mcp?utm_source=github). Tool reference: [mcp/README.md](mcp/README.md).
+
+## Try it on Glama
+
+The [Glama listing](https://glama.ai/mcp/servers/amuser365/cymavis-mcp) lets you browse the server's tools, check its quality score and test it online with [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
 
 ## Tools
 
