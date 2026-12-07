@@ -1,0 +1,81 @@
+{
+  "file": "/audio/storyscape/forest-letter-en.fd9d2029c5b9.m4a",
+  "encoding": "AAC-LC, 64 kbps target, 24 kHz mono",
+  "bytes": 360830,
+  "sourceBytes": 3336548,
+  "duration": 69.5105,
+  "voice": "Microsoft Zira Desktop",
+  "rate": 0,
+  "phrasing": "gentle-phrasing-1",
+  "lineRatesPercent": [
+    -8,
+    -6,
+    -8,
+    -10,
+    -8,
+    -10,
+    -8,
+    -10,
+    -12
+  ],
+  "pauseAfterSeconds": [
+    0.95,
+    1.05,
+    1.8,
+    1.1,
+    1.35,
+    1.9,
+    1.2,
+    1.5,
+    0
+  ],
+  "method": "Offline Windows speech synthesis",
+  "language": "en-US",
+  "segments": [
+    {
+      "at": 1.6,
+      "end": 8.2345,
+      "scene": "forest"
+    },
+    {
+      "at": 9.1845,
+      "end": 13.749,
+      "scene": "forest"
+    },
+    {
+      "at": 14.799,
+      "end": 20.2985,
+      "scene": "forest"
+    },
+    {
+      "at": 22.0985,
+      "end": 27.768,
+      "scene": "campfire"
+    },
+    {
+      "at": 28.868,
+      "end": 35.7625,
+      "scene": "campfire"
+    },
+    {
+      "at": 37.1125,
+      "end": 43.482,
+      "scene": "campfire"
+    },
+    {
+      "at": 45.382,
+      "end": 50.6315,
+      "scene": "night-sky"
+    },
+    {
+      "at": 51.8315,
+      "end": 58.721,
+      "scene": "night-sky"
+    },
+    {
+      "at": 60.221,
+      "end": 66.5105,
+      "scene": "night-sky"
+    }
+  ]
+}

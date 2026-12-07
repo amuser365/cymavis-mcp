@@ -1,0 +1,47 @@
+# cymavis-mcp
+
+MCP server for [CymaVis](https://cymavis.com/mcp?utm_source=github): offline sound and math art for coding agents. Artwork PNGs, kinetic sand table `.thr` tracks, Chladni and cymatics facts and links, and pre-filled share links, all computed locally. No API key, no hosted API, no telemetry.
+
+```bash
+claude mcp add cymavis -- npx -y cymavis-mcp@0.4.0
+```
+
+Other clients:
+
+```json
+{ "mcpServers": { "cymavis": { "command": "npx", "args": ["-y", "cymavis-mcp@0.4.0"] } } }
+```
+
+Per-client install steps and starter prompts: [cymavis.com/mcp](https://cymavis.com/mcp?utm_source=github). Tool reference: [mcp/README.md](mcp/README.md).
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `cymavis_catalog` | CymaVis tools, the URL settings each accepts, and what can be reproduced |
+| `artwork_recipe` | A versioned Interlock Line-up frame recipe |
+| `artwork_render_png` | Renders that frame to a PNG locally with an installed Chrome, Chromium or Edge (no browser download) |
+| `cymatics_frequency` | Chladni and cymatics facts for a frequency |
+| `cymatics_link` | An exact link that opens the same pattern on cymavis.com |
+| `sand_track` | A `.thr` track for kinetic sand tables |
+| `sand_track_library` | The free track library |
+| `storyscape_recipe` | The fixed Storyscape story, narration timeline and card selections |
+| `cymavis_share` | Checks a finished cymavis.com artwork link and returns a pre-filled Agent Studio submission page. It makes no network request and never submits on its own |
+
+## Repository layout
+
+- `mcp/`: the server, build script and tests
+- `src/`: the subset of cymavis.com site modules the server bundles (frequencies, sand table paths, artwork renderer and so on). The website itself is not in this repository
+- `public/`: the bundled font and one sample track used by the tests
+
+```bash
+cd mcp
+npm ci
+npm test        # builds dist/ and runs the checks
+```
+
+Published to npm as [`cymavis-mcp`](https://www.npmjs.com/package/cymavis-mcp) and to the official MCP Registry as `com.cymavis/cymavis-mcp`.
+
+## License
+
+Code: MIT ([LICENSE](LICENSE)). The bundled Lightstick font is under the SIL Open Font License ([public/fonts/lightstick/OFL.txt](public/fonts/lightstick/OFL.txt)).

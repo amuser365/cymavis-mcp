@@ -1,0 +1,16 @@
+{
+  "id": "forest-letter",
+  "title": { "ko": "숲이 간직한 편지", "en": "A Letter Kept by the Forest" },
+  "seed": 43172,
+  "segments": [
+    { "scene": "forest", "ko": "숲의 끝에 도착했을 때, 바람은 작은 목소리로 나무 사이를 지나갔습니다.", "en": "At the edge of the forest, the wind passed between the trees in a small, quiet voice." },
+    { "scene": "forest", "ko": "나는 주머니 속 편지를 꺼내지 않은 채, 조금 더 안쪽으로 걸었습니다.", "en": "Leaving the letter in my pocket, I walked a little further in." },
+    { "scene": "forest", "ko": "발밑의 길은 어두웠지만, 멀리 작은 불빛 하나가 기다리고 있었습니다.", "en": "The path was dark beneath my feet, but a small light waited in the distance." },
+    { "scene": "campfire", "ko": "불 가까이에 앉자, 하루 동안 품고 있던 말들이 조금씩 가벼워졌습니다.", "en": "Sitting beside the fire, the words I had carried all day began to feel lighter." },
+    { "scene": "campfire", "ko": "편지에는 긴 이야기가 없었습니다. 잘 지내고 있다는, 짧은 한 줄뿐이었습니다.", "en": "There was no long story in the letter. Only one short line: I am doing well." },
+    { "scene": "campfire", "ko": "불씨가 천천히 떠올랐습니다. 나는 편지를 다시 접어, 따뜻한 손안에 두었습니다.", "en": "An ember rose slowly. I folded the letter again and held it in my warm hands." },
+    { "scene": "night-sky", "ko": "고개를 들자, 나뭇가지 사이로 밤하늘이 조금 더 넓게 열렸습니다.", "en": "When I looked up, the night sky opened a little wider between the branches." },
+    { "scene": "night-sky", "ko": "별들은 대답하지 않았습니다. 그래도 이곳에 잠시 머물러도 좋을 것 같았습니다.", "en": "The stars did not answer. Still, it felt all right to stay here for a while." },
+    { "scene": "night-sky", "ko": "바람이 잦아들었습니다. 오늘 전하지 못한 마음은, 내일의 나에게 맡기기로 했습니다.", "en": "The wind settled. I left the words I could not send today in the care of tomorrow." }
+  ]
+}

@@ -1,0 +1,357 @@
+// End-to-end check: start dist/index.js over stdio like an MCP client would and call every tool.
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+// Expected ratio-page palette contract. Keep the test runnable on the package's Node 18 baseline.
+const RATIO_PAGE_COLORS = [
+  'cyan',
+  'rainbow',
+  'fire',
+  'earth',
+  'white',
+  'gold',
+  'fade',
+  'spread',
+  'split',
+  'fan',
+  'ripples',
+  'comet',
+];
+
+const client = new Client({ name: 'cymavis-mcp-check', version: '0.0.0' });
+await client.connect(
+  new StdioClientTransport({
+    command: process.execPath,
+    args: ['dist/index.js'],
+    ...(process.env.CYMAVIS_CHROME
+      ? {
+          env: {
+            ...Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== undefined)),
+            CYMAVIS_CHROME: process.env.CYMAVIS_CHROME,
+          },
+        }
+      : {}),
+  }),
+);
+
+const call = async (name, args = {}) => {
+  const res = await client.callTool({ name, arguments: args });
+  const text = res.content[0].text;
+  return { isError: !!res.isError, text, data: res.isError ? null : JSON.parse(text) };
+};
+
+// Tools are listed
+const { tools } = await client.listTools();
+assert.deepEqual(tools.map((t) => t.name).sort(), [
+  'artwork_recipe',
+  'artwork_render_png',
+  'cymatics_frequency',
+  'cymatics_link',
+  'cymavis_catalog',
+  'cymavis_share',
+  'sand_track',
+  'sand_track_library',
+  'storyscape_recipe',
+]);
+
+// Agent Studio share: same link rules as the website, pre-filled form, never submits
+{
+  const ok = await call('cymavis_share', {
+    work_url: 'https://cymavis.com/interlock?seed=789&utm_source=cymavis-mcp&utm_medium=agent',
+    title: '  Four   quiet orbits ',
+    agent: 'claude-code',
+    locale: 'ko',
+  });
+  assert.equal(ok.isError, false);
+  assert.equal(ok.data.work_url, 'https://cymavis.com/interlock?seed=789');
+  assert.equal(ok.data.tool, 'interlock');
+  const submit = new URL(ok.data.submit_url);
+  assert.equal(submit.origin + submit.pathname, 'https://cymavis.com/ko/showcase/submit');
+  assert.equal(submit.searchParams.get('url'), 'https://cymavis.com/interlock?seed=789');
+  assert.equal(submit.searchParams.get('title'), 'Four quiet orbits');
+  assert.equal(submit.searchParams.get('agent'), 'claude-code');
+  assert.equal(submit.searchParams.get('utm_source'), 'cymavis-mcp');
+  for (const bad of ['https://evil.com/interlock', 'http://cymavis.com/chladni', 'https://cymavis.com/privacy', 'not a url'])
+    assert.equal((await call('cymavis_share', { work_url: bad })).isError, true, bad);
+  assert.equal((await call('cymavis_share', { work_url: 'https://cymavis.com/chladni', agent: 'robot' })).isError, true);
+}
+
+// Frequency facts
+const f528 = await call('cymatics_frequency', { hz: 528 });
+assert.equal(f528.data.note, 'C5');
+assert.equal(f528.data.waterDishMode.m, 5);
+assert.equal(f528.data.waterDishMode.n, 5);
+assert.match(f528.data.summary, /528 Hz/);
+assert.match(
+  f528.data.links.chladni,
+  /^https:\/\/cymavis\.com\/chladni\?f=528&mode=lissajous&color=fire&utm_source=cymavis-mcp/,
+);
+assert.match(f528.data.links.meditate, /meditate\?hz=528/);
+const f7 = await call('cymatics_frequency', { hz: 7.83 });
+assert.ok(!f7.data.links.chladni && !f7.data.waterDishMode, 'out-of-range tools are left out');
+assert.ok((await call('cymatics_frequency', { hz: 0 })).isError);
+const ko = await call('cymatics_frequency', { hz: 432, locale: 'ko' });
+assert.match(ko.data.links.page, /cymavis\.com\/ko\/frequency\/432-hz/);
+
+// Links: valid and invalid
+const chl = await call('cymatics_link', { tool: 'chladni', f: 432, mode: 'polar', color: 'cyan' });
+assert.match(chl.data.url, /\/chladni\?f=432&mode=polar&color=cyan&utm_source=cymavis-mcp&utm_medium=agent$/);
+const bad = await call('cymatics_link', { tool: 'chladni', f: 432, mode: 'square' });
+assert.ok(bad.isError && /mode must be one of: chladni, grid/.test(bad.text));
+assert.ok((await call('cymatics_link', { tool: 'water', f: 9000 })).isError);
+assert.match((await call('cymatics_link', { tool: 'water', f: 528 })).data.opens, /mode \(5, 5\)/);
+assert.match(
+  (await call('cymatics_link', { tool: 'embed', f: 528 })).data.opens,
+  /<iframe src="https:\/\/cymavis\.com\/embed\?f=528/,
+);
+assert.match(
+  (await call('cymatics_link', { tool: 'ratio', k: '355-113', color: 'gold' })).data.url,
+  /ratio-visualizer\?k=355-113&color=gold/,
+);
+// The ratio page now uses the shared palette; advertised and accepted colors must match it.
+const linkTool = tools.find((tool) => tool.name === 'cymatics_link');
+const ratioDescription = linkTool.description.split('\n').find((line) => line.startsWith('- ratio:'));
+assert.ok(ratioDescription?.includes(`color (${RATIO_PAGE_COLORS.join('|')})`));
+for (const color of RATIO_PAGE_COLORS) {
+  const ratio = await call('cymatics_link', { tool: 'ratio', k: '3-2', color });
+  assert.equal(ratio.isError, false, `ratio accepts the site's ${color} palette`);
+  const url = new URL(ratio.data.url);
+  assert.equal(url.pathname, '/ratio-visualizer');
+  assert.equal(url.searchParams.get('k'), '3-2');
+  assert.equal(url.searchParams.get('color'), color);
+}
+const badColor = await call('cymatics_link', { tool: 'ratio', k: '3-2', color: 'not-a-palette' });
+assert.ok(badColor.isError && badColor.text.includes(`color must be one of: ${RATIO_PAGE_COLORS.join(', ')}.`));
+assert.ok((await call('cymatics_link', { tool: 'ratio', k: '1' })).isError);
+assert.match(
+  (await call('cymatics_link', { tool: 'sand', pattern: 'rose', petals: 9 })).data.url,
+  /sand-table\?p=rose&petals=9&twist=0\.04/,
+);
+assert.ok((await call('cymatics_link', { tool: 'meditate', hz: 440 })).isError, '440 is not a meditation tone');
+
+// Sand track: same points as the studio-made file shipped on the site
+const dir = mkdtempSync(join(tmpdir(), 'cymavis-mcp-'));
+try {
+  const out = join(dir, 'ripple.thr');
+  const made = await call('sand_track', { pattern: 'ripple', hz: 440, rings: 24, depth: 0.35, output_path: out });
+  assert.equal(made.data.savedTo, out);
+  const points = (text) => text.split(/\r?\n/).filter((l) => l && !l.startsWith('#'));
+  const shipped = readFileSync(new URL('../../public/thr-samples/cymavis-ripple-440hz.thr', import.meta.url), 'utf8');
+  assert.deepEqual(points(readFileSync(out, 'utf8')), points(shipped), 'matches the site’s 440 Hz ripple track');
+  assert.ok((await call('sand_track', { pattern: 'ripple', output_path: out })).isError, 'refuses to overwrite');
+  assert.ok(!(await call('sand_track', { pattern: 'ripple', output_path: out, overwrite: true })).isError);
+  assert.ok((await call('sand_track', { output_path: 'relative.thr' })).isError, 'needs an absolute path');
+  assert.ok((await call('sand_track', { output_path: join(dir, 'x.txt') })).isError, 'needs .thr');
+  assert.ok(!existsSync(join(dir, 'x.txt')));
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+const small = await call('sand_track', { pattern: 'ratio', k: '3-2', include_text: true });
+assert.match(small.data.thr, /^# CymaVis Sand Table Studio/);
+assert.equal(small.data.params.turns, 2, 'ratio closes after 2 turns by default');
+const big = await call('sand_track', { pattern: 'ratio', k: '355-113', include_text: true });
+assert.ok(big.isError && /too large/.test(big.text));
+const noFile = await call('sand_track', { pattern: 'rose' });
+assert.ok(noFile.data.hint && !noFile.data.thr);
+
+// Library
+const lib = await call('sand_track_library');
+assert.equal(lib.data.tracks.length, 17);
+assert.ok(lib.data.tracks.every((t) => t.thr.endsWith('.thr')));
+
+// Latest catalog and settings are bundled offline from the same source as /data/tools.json.
+const catalog = await call('cymavis_catalog');
+assert.equal(catalog.data.tools.length, 17);
+assert.equal(catalog.data.rendersMediaFiles, true);
+assert.equal(catalog.data.mediaRendering.video, false);
+for (const item of catalog.data.tools) {
+  assert.equal(new URL(item.links.en).pathname, `/${item.id}`);
+  assert.equal(new URL(item.links.ko).pathname, `/ko/${item.id}`);
+}
+assert.ok((await call('cymavis_catalog', { tool: 'unknown' })).isError);
+assert.equal((await call('cymavis_catalog', { tool: 'ratio' })).data.tools[0].id, 'ratio-visualizer');
+const examples = [
+  ['water', { f: 528, look: 'light', color: 'gold', ds: 1.2, fd: 1, f2: 440, mx: 35 }],
+  ['riemann-zeta', { scene: 'curve', t: 35, sigma: 0.6, color: 'gold' }],
+  ['riemann-zeta', { scene: 'primes', n: 30 }],
+  ['riemann-zeta', { scene: 'spiral', u: 38 }],
+  ['snowflake', { song: 'silent', seed: 43172, color: 'gold' }],
+  ['fractal', { dive: 2, color: 'ember', music: 'canon' }],
+  ['spin-illusion', { shape: 2, color: 'rose', speed: 0.12 }],
+  ['interlock', { set: '4-5-6', speed: -1 }],
+  [
+    'interlock',
+    {
+      scene: 'lineup',
+      v: 1,
+      seed: 365,
+      count: 16,
+      family: 'odd',
+      connection: 'spokes',
+      layout: 'inner',
+      trail: 0.6,
+      speed: 0.5,
+    },
+  ],
+  ['erdos-discrepancy', { mode: 'base3', c: 2 }],
+  ['yang-mills', { beta: 3.2 }],
+];
+for (const [tool, settings] of examples) {
+  const args = tool === 'water' ? { tool, f: settings.f, settings } : { tool, settings };
+  const result = await call('cymatics_link', { ...args, locale: 'ko' });
+  assert.equal(result.isError, false, result.text);
+  const url = new URL(result.data.url);
+  assert.equal(url.pathname, `/ko/${tool}`);
+  for (const [key, value] of Object.entries(settings)) assert.equal(url.searchParams.get(key), String(value));
+}
+for (const [tool, settings] of [
+  ['snowflake', { song: 'upload' }],
+  ['snowflake', { seed: 2.5 }],
+  ['fractal', { dive: -1 }],
+  ['spin-illusion', { speed: 9 }],
+  ['interlock', { speed: 5 }],
+  ['interlock', { scene: 'lineup', speed: 3 }],
+  ['interlock', { scene: 'lineup', set: '3-2' }],
+  ['interlock', { scene: 'rings', family: 'odd' }],
+  ['interlock', { scene: 'lineup', v: 2 }],
+  ['interlock', { scene: 'lineup', count: 25 }],
+  ['yang-mills', { beta: 1 }],
+  ['riemann-zeta', { scene: 'primes', t: 35 }],
+  ['sound-orbit', { scene: 'deep-sea' }],
+  ['story-lab', { text: 'invented story input' }],
+  ['water', { fd: 2 }],
+  ['water', { f: '528' }],
+]) {
+  assert.ok((await call('cymatics_link', { tool, settings, ...(tool === 'water' ? { f: 528 } : {}) })).isError);
+}
+for (const tool of ['sound-orbit', 'chakra-meditation', 'singing-bowl', 'story-lab']) {
+  assert.equal(new URL((await call('cymatics_link', { tool })).data.url).pathname, `/${tool}`);
+}
+assert.ok(
+  (await call('cymatics_link', { tool: 'fractal', speed: 1 })).isError,
+  'never silently ignores old parameters on new tools',
+);
+
+// A recipe is machine-readable production information, not a pretend media-generation result.
+for (const locale of ['ko', 'en']) {
+  const recipe = (await call('storyscape_recipe', { locale })).data;
+  const narration = JSON.parse(
+    readFileSync(
+      new URL(`../../src/content/storyscape/narration${locale === 'en' ? '-en' : ''}.json`, import.meta.url),
+      'utf8',
+    ),
+  );
+  assert.equal(recipe.locale, locale);
+  assert.equal(recipe.capabilities.generatesFilesInMcp, false);
+  assert.equal(recipe.capabilities.hostedRenderingApi, false);
+  assert.equal(recipe.capabilities.arbitraryStoryInput, false);
+  assert.match(recipe.status, /fixed-story beta/i);
+  assert.match(recipe.status, /browser/i);
+  assert.equal(recipe.narration.file, narration.file);
+  assert.equal(recipe.narration.phrasing, 'gentle-phrasing-1');
+  assert.deepEqual(
+    recipe.cues.map((cue) => cue.scene),
+    ['forest', 'campfire', 'night-sky'],
+  );
+  assert.equal(recipe.segments.length, 9);
+  assert.equal(recipe.cards.items.length, 5);
+  assert.equal(recipe.cards.width, 1080);
+  assert.equal(recipe.cards.height, 1350);
+  assert.equal(recipe.video.durationSeconds, narration.duration);
+}
+
+const artworkDir = mkdtempSync(join(tmpdir(), 'cymavis-artwork-test-'));
+try {
+  const made = await call('artwork_recipe', {
+    settings: { family: 'counter', seed: 789, trail: 0.3456 },
+    phase: 0.375,
+    width: 512,
+    height: 640,
+    locale: 'ko',
+  });
+  assert.equal(made.isError, false);
+  assert.equal(made.data.recipe.timeline.phase, 0.375);
+  assert.equal(new URL(made.data.url).searchParams.get('trail'), '0.3456');
+  const recipe = made.data.recipe,
+    output = join(artworkDir, 'frame.png');
+  const { version: _version, ...params } = recipe.params;
+  const link = await call('cymatics_link', {
+    tool: 'interlock',
+    settings: {
+      scene: 'lineup',
+      v: 1,
+      ...params,
+      av: 1,
+      phase: recipe.timeline.phase,
+      width: 512,
+      height: 640,
+      lang: 'ko',
+      motion: 'full',
+    },
+  });
+  assert.equal(link.isError, false, link.text);
+  assert.equal(new URL(link.data.url).searchParams.get('phase'), '0.375');
+  assert.ok(
+    (await call('cymatics_link', { tool: 'interlock', settings: { scene: 'lineup', av: 1, phase: 0.375 } })).isError,
+  );
+  assert.ok((await call('cymatics_link', { tool: 'interlock', settings: { scene: 'rings', av: 1 } })).isError);
+  assert.ok((await call('artwork_recipe', { phase: 1 })).isError);
+  assert.ok((await call('artwork_recipe', { width: 2049 })).isError);
+  assert.ok((await call('artwork_recipe', { settings: { count: 200 } })).isError);
+  assert.ok(
+    (await call('artwork_render_png', { recipe: { ...recipe, rendererVersion: 'future' }, output_path: output }))
+      .isError,
+  );
+  assert.ok((await call('artwork_render_png', { recipe, output_path: 'relative.png' })).isError);
+  assert.ok((await call('artwork_render_png', { recipe, output_path: join(artworkDir, 'frame.jpg') })).isError);
+  assert.ok(
+    (await call('artwork_render_png', { recipe, output_path: join(artworkDir, 'missing', 'frame.png') })).isError,
+  );
+  recipe.parentId = 'lineup-first-light-v1';
+  recipe.id = 'private-test-artwork';
+  recipe.title = 'Private test title';
+  const rendered = await call('artwork_render_png', { recipe, output_path: output });
+  assert.equal(rendered.isError, false, rendered.text);
+  assert.equal(new URL(rendered.data.url).searchParams.get('origin'), recipe.parentId);
+  assert.equal(rendered.data.url.includes(recipe.id), false);
+  assert.equal(rendered.data.url.includes('Private'), false);
+  const png = readFileSync(output);
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16), 512);
+  assert.equal(png.readUInt32BE(20), 640);
+  assert.ok((await call('artwork_render_png', { recipe, output_path: output })).isError);
+  assert.deepEqual(readFileSync(output), png);
+  assert.equal((await call('artwork_render_png', { recipe, output_path: output, overwrite: true })).isError, false);
+  assert.deepEqual(readFileSync(output), png, 'repeat renders are byte-identical');
+} finally {
+  rmSync(artworkDir, { recursive: true, force: true });
+  await client.close();
+}
+const unavailable = new Client({ name: 'missing-browser-check', version: '1' });
+try {
+  await unavailable.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ['dist/index.js'],
+      env: {
+        ...Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== undefined)),
+        CYMAVIS_CHROME: join(tmpdir(), 'cymavis-browser-that-does-not-exist.exe'),
+      },
+    }),
+  );
+  const recipeResult = await unavailable.callTool({ name: 'artwork_recipe', arguments: {} });
+  const recipe = JSON.parse(recipeResult.content[0].text).recipe;
+  const result = await unavailable.callTool({
+    name: 'artwork_render_png',
+    arguments: { recipe, output_path: join(tmpdir(), 'cymavis-missing-browser.png') },
+  });
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /CYMAVIS_CHROME/);
+} finally {
+  await unavailable.close();
+}
+console.log('cymavis-mcp checks passed');

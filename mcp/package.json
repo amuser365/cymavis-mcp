@@ -1,0 +1,48 @@
+{
+  "name": "cymavis-mcp",
+  "version": "0.4.0",
+  "mcpName": "com.cymavis/cymavis-mcp",
+  "description": "Offline MCP for CymaVis: visual tool catalog, cymatics facts, sand tracks, Storyscape export recipes and local Interlock artwork PNG rendering.",
+  "type": "module",
+  "bin": {
+    "cymavis-mcp": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit -p .",
+    "check:publish": "node check-publish.mjs",
+    "test": "npm run build && node test/check.mjs",
+    "prepublishOnly": "npm run typecheck && npm test"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "cymatics",
+    "chladni",
+    "sand-table",
+    "thr",
+    "sisyphus",
+    "frequency"
+  ],
+  "homepage": "https://cymavis.com",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

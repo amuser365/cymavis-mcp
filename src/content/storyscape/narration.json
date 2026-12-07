@@ -1,0 +1,81 @@
+{
+  "file": "/audio/storyscape/forest-letter-ko.fc95759a3405.m4a",
+  "encoding": "AAC-LC, 64 kbps target, 24 kHz mono",
+  "bytes": 485745,
+  "sourceBytes": 4082390,
+  "duration": 85.048875,
+  "voice": "Microsoft Heami Desktop",
+  "rate": 0,
+  "phrasing": "gentle-phrasing-1",
+  "lineRatesPercent": [
+    -6,
+    -4,
+    -6,
+    -8,
+    -6,
+    -8,
+    -7,
+    -8,
+    -10
+  ],
+  "pauseAfterSeconds": [
+    1.05,
+    1.15,
+    1.85,
+    1.15,
+    1.4,
+    2,
+    1.25,
+    1.55,
+    0
+  ],
+  "method": "Offline Windows speech synthesis",
+  "language": "ko-KR",
+  "segments": [
+    {
+      "at": 1.6,
+      "end": 9.006625,
+      "scene": "forest"
+    },
+    {
+      "at": 10.056625,
+      "end": 16.106125,
+      "scene": "forest"
+    },
+    {
+      "at": 17.256125,
+      "end": 24.279125,
+      "scene": "forest"
+    },
+    {
+      "at": 26.129125,
+      "end": 33.30654166666667,
+      "scene": "campfire"
+    },
+    {
+      "at": 34.456541666666666,
+      "end": 43.11275,
+      "scene": "campfire"
+    },
+    {
+      "at": 44.51275,
+      "end": 53.506125,
+      "scene": "campfire"
+    },
+    {
+      "at": 55.506125,
+      "end": 62.317083333333336,
+      "scene": "night-sky"
+    },
+    {
+      "at": 63.567083333333336,
+      "end": 71.761,
+      "scene": "night-sky"
+    },
+    {
+      "at": 73.311,
+      "end": 82.048875,
+      "scene": "night-sky"
+    }
+  ]
+}

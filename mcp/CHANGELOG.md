@@ -1,0 +1,29 @@
+# Changelog
+
+## 0.4.0 — 2026-12-07
+
+- Add `cymavis_share`: validates a finished work's cymavis.com link with the same rules as the website, strips tracking parameters from the work link, and returns an Agent Studio submission page with link, title and agent pre-filled. It makes no network request and never submits; a person reviews, agrees and submits.
+- Server instructions and README point to cymavis.com/mcp and Agent Studio. Existing eight tools and their inputs are unchanged.
+
+## 0.3.0 — 2026-12-04 (published; registry installation verified)
+
+- Accept the curated exhibition's standard artwork JSON and retain known public exhibition sources in PNG result links, without putting private IDs or titles in URLs. No submission or publication tool is added.
+
+- Add `artwork_recipe` and `artwork_render_png` for Interlock Line-up only: a strict, versioned scene recipe and actual local PNG production with installed Chrome/Chromium/Edge.
+- Reuse the website Canvas renderer and bundled OFL font. Include phase, dimensions, caption language and trail appearance; restore artwork links paused and silent. Validate versions, paths and bounds; protect existing files unless overwrite is explicit.
+- Keep Node 18 compatibility and existing six tools. No new runtime dependencies, automatic browser download, hosted rendering API or video renderer.
+- Align package and lockfile at 0.3.0; update Storyscape metadata to the already-live fixed-story beta. Its MCP tool still returns instructions rather than image/video files.
+
+## 0.2.0 — release candidate, 2026-12-02
+
+- Keep the original four tools and their input contracts.
+- Fix ratio palette compatibility with all twelve current shared colors.
+- Add `cymavis_catalog` with seventeen current tool entries, shared with static `/data/tools.json`.
+- Extend `cymatics_link` for the latest visual tools through validated `settings`, including water lighting/size/Faraday/second-tone options.
+- Add `storyscape_recipe` with Korean/English narration, independent timelines, five-card selections and browser video export instructions.
+- Explicitly mark Storyscape's pending website deployment and distinguish a recipe from rendering actual files.
+- Add release-time checks. Keep network access, dependencies and local file-write behavior unchanged.
+
+## 0.1.0
+
+- Frequency facts, validated links, local `.thr` generation and the free track library.
