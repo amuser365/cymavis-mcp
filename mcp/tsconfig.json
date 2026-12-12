@@ -11,7 +11,10 @@
     "jsx": "react-jsx",
     "lib": ["ES2022", "DOM"],
     "types": ["node"],
-    "paths": { "@/*": ["./../src/*"] }
+    "paths": {
+      "@/*": ["./../src/*"],
+      "@dimforge/rapier2d-deterministic-compat": ["./node_modules/@dimforge/rapier2d-deterministic-compat"]
+    }
   },
   "include": ["src/**/*.ts"]
 }

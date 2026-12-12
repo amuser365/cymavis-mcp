@@ -1,6 +1,6 @@
 {
   "name": "cymavis-mcp",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "mcpName": "com.cymavis/cymavis-mcp",
   "description": "Offline-first MCP for CymaVis: visual tool catalog, cymatics facts, sand tracks, drone show links, local Interlock artwork PNG rendering and opt-in Agent Studio publishing.",
   "type": "module",
@@ -42,6 +42,7 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@dimforge/rapier2d-deterministic-compat": "0.21.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   },

@@ -8,9 +8,10 @@ import { INTERLOCK_SETS } from './interlock';
 import { LINEUP_CONNECTIONS, LINEUP_FAMILIES, LINEUP_LAYOUTS } from './interlock-lineup';
 import { artworkFromQuery } from './artwork-recipe';
 import { SIGMA_MIN, SIGMA_MAX, ZETA_T_MAX } from './zeta';
+import { ORBIT_LINK_PARAMS } from './sound-orbit-link';
 import { DISH_SCALE_MIN, DISH_SCALE_MAX } from './cymatics/dish-modes';
 
-export const CATALOG_VERSION = '2026-12-07.2';
+export const CATALOG_VERSION = '2026-12-12.1';
 export interface CatalogParam {
   name: string;
   type: 'number' | 'integer' | 'enum';
@@ -162,9 +163,11 @@ export const CATALOG_EXTENSIONS: readonly CatalogEntry[] = [
   {
     id: 'sound-orbit',
     name: 'Sound Orbit',
-    params: [],
+    params: ORBIT_LINK_PARAMS.map((p) => ('values' in p ? choice(p.name, p.values, p.about) : num(p.name, p.min, p.max, p.about, 'integer' in p))),
     exports: ['png'],
-    reproduction: 'Entry link only. Scene, mix and local saved works are chosen in the browser.',
+    reproduction:
+      "Opens the scene, tone, mix and seed paused and silent; the visitor presses play and the finished long-exposure picture differs a little each time. scene real-sky (Tonight's Sky) shows the real sky of the day it is opened. Overall volume is not a link setting. settings needs scene.",
+    exampleQuery: 'scene=tornado&hz=174&angle=front&lightning=1',
   },
   {
     id: 'chakra-meditation',
@@ -242,6 +245,11 @@ export function catalogQuery(id: string, settings: Record<string, string | numbe
     const irrelevant = scene === 'curve' ? ['n', 'u'] : scene === 'primes' ? ['t', 'sigma', 'u'] : ['t', 'sigma', 'n'];
     if (irrelevant.some((name) => settings[name] !== undefined))
       throw new Error(`Settings do not belong to zeta scene ${scene}.`);
+  }
+  if (id === 'sound-orbit' && query.size) {
+    if (settings.scene === undefined) throw new Error('Sound Orbit settings need a scene.');
+    const stray = ORBIT_LINK_PARAMS.find((p) => 'only' in p && p.only !== settings.scene && settings[p.name] !== undefined);
+    if (stray) throw new Error(`${stray.name} does not belong to Sound Orbit scene ${settings.scene}.`);
   }
   if (id === 'interlock') {
     const scene = settings.scene ?? (settings.set !== undefined || settings.speed !== undefined ? 'rings' : 'lineup');

@@ -1,9 +1,5 @@
-import { existsSync, lstatSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
-import { tmpdir } from 'node:os';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
-import { pathToFileURL } from 'node:url';
+import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, resolve } from 'node:path';
 import {
   artworkQuery,
   createLineupArtwork,
@@ -13,9 +9,9 @@ import {
 } from '../../src/lib/artwork-recipe';
 import { DEFAULT_LINEUP, type LineupRecipe } from '../../src/lib/interlock-lineup';
 import { artworkShareQuery } from '../../src/lib/showcase';
+import { browserPath, dumpDom } from './headless';
 import { InputError } from './tools';
 
-const exec = promisify(execFile);
 let busy = false;
 export function makeArtwork(
   settings: Partial<LineupRecipe> = {},
@@ -39,33 +35,6 @@ export function makeArtwork(
     if (e instanceof ArtworkError) throw new InputError(e.message);
     throw e;
   }
-}
-function browserPath() {
-  if (process.env.CYMAVIS_CHROME) {
-    const p = process.env.CYMAVIS_CHROME;
-    if (!isAbsolute(p) || !existsSync(p) || !lstatSync(p).isFile())
-      throw new InputError('CYMAVIS_CHROME must point to an installed Chrome/Chromium/Edge executable.');
-    return p;
-  }
-  const candidates =
-    process.platform === 'win32'
-      ? [
-          join(process.env.PROGRAMFILES || 'C:/Program Files', 'Google/Chrome/Application/chrome.exe'),
-          join(process.env.LOCALAPPDATA || 'C:/', 'Google/Chrome/Application/chrome.exe'),
-          join(process.env['PROGRAMFILES(X86)'] || 'C:/Program Files (x86)', 'Microsoft/Edge/Application/msedge.exe'),
-        ]
-      : process.platform === 'darwin'
-        ? [
-            '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-            '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-          ]
-        : ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/opt/google/chrome/chrome'];
-  const found = candidates.find((p) => existsSync(p));
-  if (!found)
-    throw new InputError(
-      'PNG rendering needs an installed Chrome/Chromium/Edge. Set CYMAVIS_CHROME to its absolute executable path. No browser is downloaded automatically.',
-    );
-  return found;
 }
 /** The whole artwork_recipe result is often passed by mistake; take its recipe field then. */
 function unwrapRecipeResult(value: unknown): unknown {
@@ -95,36 +64,13 @@ export async function renderArtworkPng(value: unknown, outputPath: string, overw
   if (busy) throw new InputError('A PNG render is already running. Try again after it finishes.');
   const executable = browserPath();
   const runner = readFileSync(new URL('../dist/artwork-runner.js', import.meta.url), 'utf8');
-  const tempRoot = resolve(tmpdir());
-  const temp = mkdtempSync(join(tempRoot, 'cymavis-lineup-'));
   busy = true;
   try {
     // Do not put titles, IDs or provenance into the browser document. They are not drawing inputs.
     const { id: _id, title: _title, parentId: _parent, ...visual } = recipe;
     const data = JSON.stringify(visual).replace(/</g, '\\u003c');
     const html = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; font-src data:; style-src 'unsafe-inline'"></head><body><script>${runner.replace(/<\/script/gi, '<\\/script')}</script><script>renderCymaVisArtwork(${data})</script></body></html>`;
-    const input = join(temp, 'render.html');
-    writeFileSync(input, html);
-    const { stdout } = await exec(
-      executable,
-      [
-        '--headless',
-        '--disable-gpu',
-        '--no-first-run',
-        '--no-default-browser-check',
-        '--disable-extensions',
-        '--disable-background-networking',
-        '--disable-component-update',
-        '--disable-sync',
-        '--no-proxy-server',
-        '--host-resolver-rules=MAP * ~NOTFOUND',
-        `--user-data-dir=${join(temp, 'profile')}`,
-        '--virtual-time-budget=3000',
-        '--dump-dom',
-        pathToFileURL(input).href,
-      ],
-      { timeout: 40000, maxBuffer: 16 * 1024 * 1024, windowsHide: true },
-    );
+    const stdout = await dumpDom(executable, html);
     const encoded = stdout.match(/<output id="cymavis-png">data:image\/png;base64,([A-Za-z0-9+/=]+)<\/output>/)?.[1];
     if (!encoded) throw new InputError('The browser could not complete the frame or load its bundled font.');
     const png = Buffer.from(encoded, 'base64');
@@ -158,13 +104,5 @@ export async function renderArtworkPng(value: unknown, outputPath: string, overw
     );
   } finally {
     busy = false;
-    // Recursive cleanup is limited to the fresh task-owned directory immediately under OS temp.
-    if (dirname(resolve(temp)) === tempRoot && basename(temp).startsWith('cymavis-lineup-')) {
-      try {
-        rmSync(temp, { recursive: true, force: true, maxRetries: 3, retryDelay: 150 });
-      } catch {
-        /* browser may still be releasing its profile */
-      }
-    }
   }
 }

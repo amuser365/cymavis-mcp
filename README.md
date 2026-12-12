@@ -51,4 +51,4 @@ Published to npm as [`cymavis-mcp`](https://www.npmjs.com/package/cymavis-mcp) a
 
 ## License
 
-Code: MIT ([LICENSE](LICENSE)). The bundled Lightstick font is under the SIL Open Font License ([public/fonts/lightstick/OFL.txt](public/fonts/lightstick/OFL.txt)).
+Code: MIT ([LICENSE](LICENSE)). The bundled Lightstick font is under the SIL Open Font License ([public/fonts/lightstick/OFL.txt](public/fonts/lightstick/OFL.txt)). The stone photographs in `public/rock-balancing/` are © CymaVis, [CC BY 4.0](public/rock-balancing/LICENSE.txt).

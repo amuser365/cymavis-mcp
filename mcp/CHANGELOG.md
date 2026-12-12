@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 — unreleased
+
+- Add seven Rock Balancing tools, all offline: `cymavis_rock_catalog`, `_create`, `_edit`, `_analyze`, `_verify`, `_suggest` and `_preview`. They compose stones, slabs and driftwood as a recipe and run the website's own deterministic 2D physics check. `_verify` returns the grade and a link that opens the piece on cymavis.com/rock-balancing (the link carries the recipe, never the grade). `_preview` returns a 512 px picture of the recipe drawn by the website's renderer; it needs an installed Chrome/Chromium/Edge.
+- `cymatics_link` builds Sound Orbit scenes through `settings`: scene, tone, mix and seed, plus city, view and constellation lines for Tonight's Sky (the real sky of the day the link is opened) and density, viewpoint and lightning for Tornado. Before, Sound Orbit was an entry link only.
+- New dependency: `@dimforge/rapier2d-deterministic-compat` 0.21.0. The package now includes small photographs of stones, licensed CC BY 4.0 (`dist/PHOTO-LICENSE.txt`); the code stays MIT.
+- The eleven existing tools and their inputs are unchanged.
+
 ## 0.6.0 — 2026-12-07
 
 - Add `cymavis_submit`: publishes a finished work in Agent Studio on the CymaVis Showcase from the chat. Requires `confirm: true`, which the tool description reserves for after the person has seen the link, title, pen name, optional link, note and license and agreed. Same checks as the website form (shared `validateSubmission`; no links in title, pen name or note), utm parameters removed from the work link, recipe accepted as an object or JSON string. One HTTPS write to the CymaVis Firestore database; the work is public right away (post-moderation: reported works are hidden). Returns a reference for removal requests. On failure nothing is published and a pre-filled form link is returned instead.

@@ -30,7 +30,7 @@ export const WORK_PATHS = [
   'chladni', 'water', 'patterns', 'frequency', 'ratio-visualizer', 'sand-table', 'interlock', 'lightstick',
   'drone-show', 'gravitational-waves', 'riemann-zeta', 'snowflake', 'fractal', 'spin-illusion', 'data-score',
   'erdos-discrepancy', 'yang-mills', 'sound-orbit', 'chakra-meditation', 'singing-bowl', 'meditate', 'cochlea',
-  'free-pendulum', 'sync-lab', 'embed', 'works', 'story-lab',
+  'free-pendulum', 'sync-lab', 'embed', 'works', 'story-lab', 'rock-balancing',
 ] as const;
 
 export interface SubmissionInput {

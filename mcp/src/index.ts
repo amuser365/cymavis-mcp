@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { makeArtwork, renderArtworkPng } from './artwork';
+import { registerRockTools } from './rock-tools';
 import { DRONE_COLORS, DRONE_EFFECTS, DRONE_LIMITS, DRONE_PRESETS, droneShowLink } from './drone';
 import {
   ALLOWED,
@@ -28,7 +29,7 @@ const server = new McpServer(
   { name: 'cymavis', version: __VERSION__ },
   {
     instructions:
-      'CymaVis visualizes sound. Start with cymavis_catalog. Existing tools provide facts, links, sand tracks and Storyscape instructions. Use drone_show_link to compose a Drone Light Show (text, presets, drawn lines) as a share link. Use artwork_recipe for a versioned Interlock Line-up frame and artwork_render_png to save its actual PNG locally using an installed Chrome/Chromium/Edge. No browser is downloaded automatically. To share a finished work in Agent Studio (the community section of the CymaVis Showcase, published right away): either call cymavis_share for a pre-filled form the person submits, or, after showing the person exactly what will be public and getting their explicit OK, call cymavis_submit with confirm: true. cymavis_submit is the only tool that makes a network request. No video renderer, hosted HTTP API or telemetry. Artwork links need the corresponding website deployment.',
+      'CymaVis visualizes sound. Start with cymavis_catalog. Existing tools provide facts, links, sand tracks and Storyscape instructions. Use drone_show_link to compose a Drone Light Show (text, presets, drawn lines) as a share link. Use artwork_recipe for a versioned Interlock Line-up frame and artwork_render_png to save its actual PNG locally using an installed Chrome/Chromium/Edge. No browser is downloaded automatically. To share a finished work in Agent Studio (the community section of the CymaVis Showcase, published right away): either call cymavis_share for a pre-filled form the person submits, or, after showing the person exactly what will be public and getting their explicit OK, call cymavis_submit with confirm: true. cymavis_submit is the only tool that makes a network request. Rock Balancing (cymavis_rock_catalog, _create, _edit, _analyze, _verify, _suggest, _preview) composes balanced stone pieces as recipes, checks them with the same physics as the website and shows them as a picture, locally; verify returns the link that opens the piece on the website. Sound Orbit scenes (including Tonight\'s Sky, a real sky that changes every day) are composed with cymatics_link settings. No video renderer, hosted HTTP API or telemetry. Artwork links need the corresponding website deployment.',
   },
 );
 
@@ -135,7 +136,8 @@ server.registerTool(
       `- sand: pattern (${ALLOWED.sandPatterns.join('|')}); ratio uses k and turns; ripple uses hz, rings, depth; rose uses petals, twist.`,
       `- meditate: hz (${ALLOWED.meditationTones.join('|')}).`,
       '- New catalog tools: riemann-zeta, snowflake, fractal, spin-illusion, interlock, erdos-discrepancy, yang-mills, sound-orbit, chakra-meditation, singing-bowl, drone-show, lightstick, gravitational-waves, story-lab. Put their URL options in settings; cymavis_catalog lists valid types and ranges.',
-      '- sound-orbit, chakra-meditation, singing-bowl, drone-show, lightstick, gravitational-waves and story-lab support entry links only (no scene or arbitrary text parameters). To compose a drone show with scenes, use drone_show_link. Story-lab is a live fixed-story beta with browser-local exports.',
+      '- sound-orbit: settings {scene, hz, time, tone, ambience, seed} plus city/view/lines for real-sky (tonight\'s real sky, different every day) or density/angle/lightning for tornado.',
+      '- chakra-meditation, singing-bowl, drone-show, lightstick, gravitational-waves and story-lab support entry links only (no scene or arbitrary text parameters). To compose a drone show with scenes, use drone_show_link. Story-lab is a live fixed-story beta with browser-local exports.',
       'Sound starts only after the visitor presses Play.',
     ].join('\n'),
     inputSchema: {
@@ -317,5 +319,7 @@ server.registerTool(
     }
   },
 );
+
+registerRockTools(server);
 
 await server.connect(new StdioServerTransport());
