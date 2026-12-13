@@ -1,8 +1,8 @@
 {
   "name": "cymavis-mcp",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "mcpName": "com.cymavis/cymavis-mcp",
-  "description": "Offline-first MCP for CymaVis: visual tool catalog, cymatics facts, sand tracks, drone show links, local Interlock artwork PNG rendering and opt-in Agent Studio publishing.",
+  "description": "Offline-first MCP for CymaVis: visual tool catalog, cymatics facts, sand tracks, drone show links, ink flow works, local Interlock artwork PNG rendering and opt-in Agent Studio publishing.",
   "type": "module",
   "bin": {
     "cymavis-mcp": "dist/index.js"
@@ -22,6 +22,7 @@
     "typecheck": "tsc --noEmit -p .",
     "check:publish": "node check-publish.mjs",
     "test": "npm run build && node test/check.mjs",
+    "test:rock": "npm run build && node --experimental-strip-types test/check-rock.mjs",
     "prepublishOnly": "npm run typecheck && npm test"
   },
   "keywords": [

@@ -3,7 +3,7 @@
 
 import { bottomOf, convexHull, dropOnto, dropPieces, gapAbove, piecesGap, piecesOverlap, placePolygon, quantise, restAngle, surfaceY, topFaceAngle, topFaceAngleAt, topFaceBelow, wrapAngle, type Pose, type StoneKind, type Vec } from './geometry';
 import { NATURAL_ASSETS, NATURAL_COMPOUND_ASSETS, clampScale, maxScaleOf, naturalAsset, SCALE_MAX, SCALE_MIN, type NaturalCategory } from './natural';
-import { makeStone, MAX_STONES, naturalStone, piecesOf, touchesFloor, type Material, type StoneSpec } from './recipe';
+import { makeStone, MAX_STONES, naturalStone, piecesOf, touchesFloor, WORK_AREA, type Material, type StoneSpec } from './recipe';
 
 export { maxScaleOf, SCALE_MAX, SCALE_MIN };
 
@@ -84,7 +84,7 @@ function drop(s: StoneSpec, pose: Pose, others: StoneSpec[]): Pose {
 export function poseFits(stones: StoneSpec[], i: number, pose: Pose): boolean {
   const poly = placePolygon(stones[i].vertices, pose);
   if (Math.min(...poly.map((v) => v[1])) < -0.0002) return false;
-  if (Math.abs(pose.x) > 0.6 || pose.y > 1.2) return false;
+  if (Math.abs(pose.x) > WORK_AREA.x || pose.y > WORK_AREA.y) return false;
   const mine = shapeAt(stones[i], pose);
   return stones.every((s, j) => j === i || piecesOverlap(mine, shapeAt(s)) <= OVERLAP_LIMIT);
 }
@@ -96,7 +96,7 @@ function groupFits(stones: StoneSpec[], moved: Map<number, Pose>): boolean {
   const polys = stones.map((s, j) => placePolygon(s.vertices, moved.get(j) ?? s));
   const shapes = stones.map((s, j) => shapeAt(s, moved.get(j) ?? s));
   for (const [i, pose] of moved) {
-    if (bottomOf(polys[i]) < -0.0002 || Math.abs(pose.x) > 0.6 || pose.y > 1.2) return false;
+    if (bottomOf(polys[i]) < -0.0002 || Math.abs(pose.x) > WORK_AREA.x || pose.y > WORK_AREA.y) return false;
     for (let j = 0; j < stones.length; j += 1) {
       if (j === i || (moved.has(j) && j < i)) continue;
       if (piecesOverlap(shapes[i], shapes[j]) > OVERLAP_LIMIT) return false;
@@ -124,6 +124,21 @@ export function supportsOf(stones: StoneSpec[]): number[][] {
     const gap = gapAbove(polys[j], polys[i]);
     return gap <= CONTACT ? [i] : [];
   }));
+}
+
+/** How many stones high each stone stands: 1 on the floor, otherwise one more than its highest support. */
+export function layersOf(stones: StoneSpec[]): number[] {
+  const supports = supportsOf(stones);
+  const layers: number[] = [];
+  const climb = (i: number, path: Set<number>): number => {
+    if (layers[i] !== undefined) return layers[i];
+    if (path.has(i)) return 0; // interlocked compound objects can name each other
+    path.add(i);
+    const n = 1 + supports[i].reduce((m, k) => Math.max(m, climb(k, path)), 0);
+    path.delete(i);
+    return (layers[i] = n);
+  };
+  return stones.map((_, i) => climb(i, new Set()));
 }
 
 /** Loose stones resting, directly or through others, on stone i (every stone above it). */
@@ -263,7 +278,9 @@ export function addStone(stones: StoneSpec[], item: TrayItem, where: AddWhere = 
     ? (isCompound(on) ? topFaceBelow(placePolygon(on.vertices, on), on.x)?.angle ?? null : topFaceAngleAt(placePolygon(on.vertices, on), on.x))
     : null;
   const angle = face === null ? fresh.angle : quantise(face + fresh.angle);
-  const pose = drop(fresh, { x: on.x, y: 3, angle }, stones);
+  // From above everything: 3 m, or higher once the piece itself reaches up there.
+  const pose = drop(fresh, { x: on.x, y: Math.max(3, ...stones.map((s) => s.y + 1)), angle }, stones);
+  if (pose.y > WORK_AREA.y) return null;
   return [...stones, { ...fresh, ...pose }];
 }
 
@@ -343,7 +360,7 @@ export function landStone(stones: StoneSpec[], i: number, range = LAND_RANGE): S
 }
 
 /** G4: how far a stone may be lifted to get over what lies at the new x before it is lowered (above any work-area stack). */
-const SETTLE_LIFT_MAX = 1.2;
+const SETTLE_LIFT_MAX: number = WORK_AREA.y;
 
 /**
  * G4: put loose stone i at `x` (angle kept) and lower it onto what is beneath there. When the stone at
@@ -357,7 +374,7 @@ export function settleAtX(stones: StoneSpec[], i: number, x: number): StoneSpec[
   let start: Pose | null = null;
   for (let k = 0; k * 0.001 <= SETTLE_LIFT_MAX; k += 1) {
     const p = at(s.y + k * 0.001);
-    if (p.y > 1.2) break;
+    if (p.y > WORK_AREA.y) break;
     if (poseFits(stones, i, p)) { start = p; break; }
   }
   if (!start) return null;

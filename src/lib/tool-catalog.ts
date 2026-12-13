@@ -11,7 +11,7 @@ import { SIGMA_MIN, SIGMA_MAX, ZETA_T_MAX } from './zeta';
 import { ORBIT_LINK_PARAMS } from './sound-orbit-link';
 import { DISH_SCALE_MIN, DISH_SCALE_MAX } from './cymatics/dish-modes';
 
-export const CATALOG_VERSION = '2026-12-12.1';
+export const CATALOG_VERSION = '2026-12-12.2';
 export interface CatalogParam {
   name: string;
   type: 'number' | 'integer' | 'enum';
@@ -190,6 +190,14 @@ export const CATALOG_EXTENSIONS: readonly CatalogEntry[] = [
     exports: ['browser-video'],
     reproduction:
       'Entry link only. Words, emoji, drawings and preset shapes are arranged in the browser; its share button makes a #show= link that reopens the same show (photos are never included). The MCP tool drone_show_link builds the same link from text, presets and drawn lines; cymavis_share accepts it.',
+  },
+  {
+    id: 'fluid-lab',
+    name: 'Fluid Lab',
+    params: [],
+    exports: ['png'],
+    reproduction:
+      'Entry link only as URL settings. A whole work (two inks and up to 24 timed strokes in a computed 2D flow) travels in a #flow= link, built by the MCP tool cymavis_fluid_compose or the page’s copy-link button. Fine detail differs a little between devices.',
   },
   {
     id: 'lightstick',

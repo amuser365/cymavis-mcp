@@ -1,5 +1,5 @@
 import { placePolygon, rng, type Pose, type Vec } from '@/lib/stone-balance/geometry';
-import type { Material, StoneSpec } from '@/lib/stone-balance/recipe';
+import { WORK_AREA, type Material, type StoneSpec } from '@/lib/stone-balance/recipe';
 import { naturalAsset } from '@/lib/stone-balance/natural';
 import { naturalImage } from './naturalImages';
 import type { Frame, Placement } from './immersive';
@@ -30,7 +30,7 @@ export function fitView(stones: StoneSpec[], poses?: readonly Pose[]): View {
     const at = poses?.[k] ?? s;
     // Result poses (RB4-S3 D3): only stones still inside the work area are framed; one that left it
     // waits to be recovered and is not chased off-screen. The view stays within the area's reach.
-    if (poses && (Math.abs(at.x) > AREA_X || at.y > AREA_Y)) return;
+    if (poses && (Math.abs(at.x) > WORK_AREA.x || at.y > WORK_AREA.y)) return;
     for (const [x, y] of placePolygon(s.vertices, at)) {
       halfWidth = Math.max(halfWidth, Math.min(MAX_HALF_WIDTH, Math.abs(x) + 0.03));
       height = Math.max(height, Math.min(MAX_HEIGHT, y + 0.06));
@@ -40,12 +40,9 @@ export function fitView(stones: StoneSpec[], poses?: readonly Pose[]): View {
   return { halfWidth: step(halfWidth), height: step(height) };
 }
 
-/** The editor's work area (editor.ts poseFits): a stone whose centre is beyond it waits to be recovered. */
-const AREA_X = 0.6;
-const AREA_Y = 1.2;
 /** Largest view: the work area and a stone's reach past its edge. */
-const MAX_HALF_WIDTH = 0.8;
-const MAX_HEIGHT = 1.45;
+const MAX_HALF_WIDTH = WORK_AREA.x + 0.2;
+const MAX_HEIGHT = WORK_AREA.y + 0.25;
 
 /** A view holding both (the camera only grows during a replay, so it never jumps inward mid-fall). */
 export const unionView = (a: View, b: View): View => ({ halfWidth: Math.max(a.halfWidth, b.halfWidth), height: Math.max(a.height, b.height) });

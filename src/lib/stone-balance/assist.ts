@@ -12,7 +12,7 @@
 import { dropPieces, placePolygon, quantise, wrapAngle, type Pose, type Vec } from './geometry';
 import { poseFits } from './editor';
 import { piecesOf, recipe, type StoneSpec } from './recipe';
-import { checkBalanceSliced, createSimulation, PHYSICS, type BalanceResult, type BalanceStatus } from './physics';
+import { checkBalanceSliced, createSimulation, PHYSICS, settleAllowance, type BalanceResult, type BalanceStatus } from './physics';
 
 /**
  * Two surfaces closer than this count as touching (2 mm): the drop helper leaves 0.2 mm of air,
@@ -215,12 +215,13 @@ async function settles(stones: StoneSpec[], rt: AssistRuntime): Promise<{ ok: tr
       }
     }
     const poses = sim.poses();
+    const settle = settleAllowance(recipe(stones));
     for (let i = 0; i < stones.length; i += 1) {
       const s = stones[i];
       if (s.fixed) continue;
       const turn = Math.abs(wrapAngle(poses[i].angle - s.angle));
       if (turn > PHYSICS.maxTurn) return { ok: false, index: i, how: 'tipped' };
-      if (Math.hypot(poses[i].x - s.x, poses[i].y - s.y) > PHYSICS.maxShift) return { ok: false, index: i, how: 'slid' };
+      if (Math.hypot(poses[i].x - s.x, poses[i].y - s.y) > PHYSICS.maxShift + settle[i]) return { ok: false, index: i, how: 'slid' };
     }
     return { ok: true };
   } finally {

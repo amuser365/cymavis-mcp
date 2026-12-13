@@ -1,5 +1,5 @@
 // Runs a self-contained page once in an installed Chrome/Chromium/Edge, offline, and returns its DOM.
-// Shared by artwork_render_png and cymavis_rock_preview. Nothing is downloaded and no host can be reached.
+// Shared by artwork_render_png, cymavis_rock_preview and cymavis_fluid_preview. Nothing is downloaded and no host can be reached.
 import { existsSync, lstatSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -39,7 +39,7 @@ export function browserPath() {
 }
 
 /** Open `html` in a fresh temporary profile and return the page's DOM after its scripts ran. */
-export async function dumpDom(executable: string, html: string, signal?: AbortSignal): Promise<string> {
+export async function dumpDom(executable: string, html: string, signal?: AbortSignal, { webgl = false } = {}): Promise<string> {
   const tempRoot = resolve(tmpdir());
   const temp = mkdtempSync(join(tempRoot, 'cymavis-lineup-'));
   try {
@@ -49,7 +49,8 @@ export async function dumpDom(executable: string, html: string, signal?: AbortSi
       executable,
       [
         '--headless',
-        '--disable-gpu',
+        // Flat pictures need no GPU; the fluid solver needs WebGL2 (the GPU, or software rendering without one).
+        ...(webgl ? ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--disable-gpu']),
         '--no-first-run',
         '--no-default-browser-check',
         '--disable-extensions',
@@ -63,7 +64,7 @@ export async function dumpDom(executable: string, html: string, signal?: AbortSi
         '--dump-dom',
         pathToFileURL(input).href,
       ],
-      { timeout: 40000, maxBuffer: 16 * 1024 * 1024, windowsHide: true, signal },
+      { timeout: webgl ? 90000 : 40000, maxBuffer: 16 * 1024 * 1024, windowsHide: true, signal },
     );
     return stdout;
   } finally {

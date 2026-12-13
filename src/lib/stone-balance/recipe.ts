@@ -12,7 +12,13 @@ import { naturalAsset, naturalOutline, naturalParts, sameOutline, SCALE_MAX, SCA
 export const RECIPE_KIND = 'cymavis.stone-balance';
 export const RECIPE_VERSION = 3;
 export const SHAPE_VERSION = 'sb-shape-1';
-export const MAX_STONES = 8;
+/**
+ * A safety ceiling, not a creative limit: pieces also come from links, and each stone costs physics time.
+ * The agent contract keeps its own limit (agent/contracts.ts).
+ */
+export const MAX_STONES = 100;
+/** Where a stone's centre may be in the editor (metres): |x| up to `x`, height up to `y`. */
+export const WORK_AREA = { x: 0.6, y: 4 } as const;
 export const MAX_STONES_V1 = 5;
 export const MIN_STONES = 2;
 /** A fixed stone must touch the floor (within this): stones are never held up in mid-air. */
@@ -109,7 +115,7 @@ export function validateRecipe(input: unknown): { ok: true; recipe: StoneBalance
     if ((s.kind === 'natural') !== (s.asset !== undefined)) return fail('format', `A natural object needs its asset, and only a natural object has one (${s.id}).`);
     if (s.asset !== undefined && r.version !== RECIPE_VERSION) return fail('format', `Natural objects need recipe version ${RECIPE_VERSION} (${s.id}).`);
     if (s.kind !== 'natural' && (s.kind === 'branch') !== (s.material === 'wood')) return fail('format', `A branch is wood, and only a branch is wood (${s.id}).`);
-    if (!num(s.x, -1, 1) || !num(s.y, -0.05, 2) || !num(s.angle, -Math.PI, Math.PI)) return fail('format', `Pose out of range on ${s.id}.`);
+    if (!num(s.x, -1, 1) || !num(s.y, -0.05, WORK_AREA.y + 0.5) || !num(s.angle, -Math.PI, Math.PI)) return fail('format', `Pose out of range on ${s.id}.`);
     if (!Array.isArray(s.vertices) || s.vertices.length < 3 || s.vertices.length > 48) return fail('shape', `Outline of ${s.id} needs 3–48 points.`);
     const vertices: Vec[] = [];
     for (const v of s.vertices as unknown[]) {

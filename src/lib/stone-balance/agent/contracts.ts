@@ -6,7 +6,7 @@
 // worked, not that a piece stands: the physics grade is always its own field.
 
 import { ENGINE, PHYSICS } from '../physics';
-import { MAX_STONES, RECIPE_VERSION, SHAPE_VERSION, type StoneBalanceRecipe } from '../recipe';
+import { RECIPE_VERSION, SHAPE_VERSION, type StoneBalanceRecipe } from '../recipe';
 
 export const CONTRACT_VERSION = '1.0' as const;
 
@@ -55,7 +55,8 @@ export const LIMITS = {
   /** Most fields in one object. */
   maxObjectFields: 64,
   maxStringLength: 200,
-  maxStones: MAX_STONES,
+  /** Tools keep 8 (as in cymavis-mcp 0.7.0): the check must finish within verifyTimeoutMs. The page allows more. */
+  maxStones: 8,
   maxOperations: 16,
   /** Official check deadline (ms): a check not finished by then is reported as a timeout, never as a pass. */
   verifyTimeoutMs: 5000,

@@ -9,7 +9,7 @@
 
 import { bottomOf, dropOnto, dropPieces, placePolygon, quantise, wrapAngle, type Pose, type Vec } from '../geometry';
 import { naturalAsset, SCALE_MAX } from '../natural';
-import { makeStone, MAX_STONES, naturalStone, piecesOf, RECIPE_KIND, RECIPE_VERSION, SHAPE_VERSION, touchesFloor, validateRecipe, type RecipeProblem, type StoneBalanceRecipe, type StoneSpec } from '../recipe';
+import { makeStone, naturalStone, piecesOf, RECIPE_KIND, RECIPE_VERSION, SHAPE_VERSION, touchesFloor, validateRecipe, type RecipeProblem, type StoneBalanceRecipe, type StoneSpec } from '../recipe';
 import { addStone, poseFits, removeStone, seatTurn, setFixed, swapStone, TRAY, trayVariant, type TrayItem } from '../editor';
 import { asBoolean, asNumber, asObject, asStoneId, asString, ContractError, fingerprintOf, guarded, invalidInput, LIMITS, onlyFields, reply, type Diagnostic, type Reply } from './contracts';
 import { checkScale, checkVariant, getPreset } from './catalog';
@@ -87,6 +87,7 @@ export function readDraft(input: unknown): { ok: true; recipe: StoneBalanceRecip
   const raw = input as Record<string, unknown>;
   const ignored = ignoredFields(raw);
   const stones = raw.stones;
+  if (Array.isArray(stones) && stones.length > LIMITS.maxStones) return { ok: false, problem: { code: 'count', detail: `Use 2–${LIMITS.maxStones} stones.` }, ignored };
   if (!Array.isArray(stones) || stones.length >= 2) {
     const v = validateRecipe(input);
     return v.ok ? { ok: true, recipe: v.recipe, ignored } : { ok: false, problem: problemDiag(v.problem), ignored };
@@ -235,7 +236,7 @@ function applyOne(stones: StoneSpec[], raw: unknown, opIndex: number): { stones:
     case 'add': {
       onlyFields(o, ['op', 'stoneId', 'source', 'placement'], where, extra);
       if (stones.some((s) => s.id === stoneId)) throw new ContractError('conflict', { code: 'duplicate-stone-id', ...extra });
-      if (stones.length >= MAX_STONES) throw new ContractError('limit-exceeded', { code: 'too-many-stones', detail: `at most ${MAX_STONES}`, ...extra });
+      if (stones.length >= LIMITS.maxStones) throw new ContractError('limit-exceeded', { code: 'too-many-stones', detail: `at most ${LIMITS.maxStones}`, ...extra });
       const item = trayItemOf(o.source, `${where}.source`, extra);
       const pl = asObject(o.placement, `${where}.placement`, extra);
       const mode = asString(pl.mode, `${where}.placement.mode`, extra);
@@ -377,7 +378,7 @@ export function createRecipe(req: unknown) {
     if (from === 'stones') {
       onlyFields(r, ['from', 'title', 'stones'], 'request');
       if (!Array.isArray(r.stones) || r.stones.length === 0) throw invalidInput('expected-array', { detail: 'stones' });
-      if (r.stones.length > MAX_STONES) throw new ContractError('limit-exceeded', { code: 'too-many-stones' });
+      if (r.stones.length > LIMITS.maxStones) throw new ContractError('limit-exceeded', { code: 'too-many-stones' });
       const ops: unknown[] = [];
       const fix: unknown[] = [];
       r.stones.forEach((raw, k) => {

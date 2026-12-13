@@ -3,6 +3,7 @@
 // that a real stack would stand. The result says what held, for how long, and why not.
 
 import { piecesOf, type StoneBalanceRecipe } from './recipe';
+import { layersOf } from './editor';
 import type { Vec } from './geometry';
 import { createContactReader, FLOOR, type ContactFrame } from './contacts';
 
@@ -40,6 +41,31 @@ export const PHYSICS = {
   /** After a nudge the stack may wobble, but must come back close to where it was. */
   nudgeMaxShift: 0.015,
   nudgeMaxTurn: (5 * Math.PI) / 180,
+} as const;
+
+/**
+ * Tall and large pieces. Rapier's contacts are slightly soft (30 Hz): each stone sinks a little into the one
+ * below, and that adds up with the square of the height. From about 5 layers a sound, straight tower sank past
+ * maxShift and was reported as failed (8 layers: 26 mm, 50 layers: 1 m). Here the contacts are 16x stiffer in
+ * frequency with more solver steps. Same density, friction, nudge and limits; on pieces up to 4 layers, at the
+ * support edge and at the friction angle both give the same verdict (scripts/check-stone-tall.mjs).
+ * Small pieces keep sb-physics-2 unchanged, so saved results and hashes stay the same.
+ */
+export const FIRM = {
+  id: 'sb-physics-3',
+  contactFrequency: 480,
+  solverIterations: 16,
+  /** Pieces with more stones or layers than this are always checked this way. */
+  aboveStones: 8,
+  aboveLayers: 5,
+  /** A piece this many layers high that does not pass sb-physics-2 is checked again this way. */
+  recheckLayers: 5,
+  /**
+   * Extra movement allowed per layer (m) before a stone counts as moved: closing the 0.2 mm of placement air
+   * makes a tall piece lean a little and stop. Measured: towers that stand stop within 2 mm per layer (12–20
+   * layers), falling ones move by tens of centimetres. The turn limits stay as they are.
+   */
+  settlePerLayer: 0.0015,
 } as const;
 
 export type BalanceStatus =
@@ -88,11 +114,27 @@ interface Built {
   floor: RigidBody;
 }
 
-function build(R: Rapier, recipe: StoneBalanceRecipe): Built {
+/** Whether a piece goes straight to the firm solver (see FIRM). */
+export function needsFirm(recipe: StoneBalanceRecipe): boolean {
+  return recipe.stones.length > FIRM.aboveStones || Math.max(0, ...layersOf(recipe.stones)) > FIRM.aboveLayers;
+}
+
+/** Per stone, how far it may settle on top of the shift limits (0 for the small-piece solver). */
+export function settleAllowance(recipe: StoneBalanceRecipe, firm = needsFirm(recipe)): number[] {
+  return firm ? layersOf(recipe.stones).map((n) => n * FIRM.settlePerLayer) : recipe.stones.map(() => 0);
+}
+
+/** Solver settings live on the world and are set again after a snapshot is restored. */
+function tune(world: World, firm: boolean) {
+  world.timestep = PHYSICS.dt;
+  world.numSolverIterations = firm ? FIRM.solverIterations : PHYSICS.solverIterations;
+  if (firm) world.integrationParameters.contact_natural_frequency = FIRM.contactFrequency;
+}
+
+function build(R: Rapier, recipe: StoneBalanceRecipe, firm: boolean): Built {
   const P = PHYSICS;
   const world = new R.World({ x: 0, y: -P.gravity });
-  world.timestep = P.dt;
-  world.numSolverIterations = P.solverIterations;
+  tune(world, firm);
   // Floor: the half-plane y ≤ 0. (It was a 10 m × 1 m box: Rapier then sometimes made no contact
   // for a shape set just above it until it had sunk ~2 cm — RB2-F3-2. Same runs for the presets.)
   const floor = world.createRigidBody(R.RigidBodyDesc.fixed());
@@ -145,7 +187,7 @@ interface WatchResult { failed: { index: number; step: number; dx: number; dy: n
 const SLICE = 15;
 
 /** Runs `steps` steps; returns the first stone to exceed the limits, and the largest drift seen. Pauses (yields) every SLICE steps. */
-function* watch(built: Pick<Built, 'world' | 'bodies'>, recipe: StoneBalanceRecipe, steps: number, maxShift: number, maxTurn: number, settleAtEnd = false): Generator<void, WatchResult, void> {
+function* watch(built: Pick<Built, 'world' | 'bodies'>, recipe: StoneBalanceRecipe, steps: number, maxShift: number, maxTurn: number, settle: number[], settleAtEnd = false): Generator<void, WatchResult, void> {
   const { world, bodies } = built;
   const traces: StoneTrace[] = recipe.stones.map((s) => ({ id: s.id, shift: 0, turn: 0 }));
   let failed: { index: number; step: number; dx: number; dy: number; turn: number } | null = null;
@@ -165,7 +207,7 @@ function* watch(built: Pick<Built, 'world' | 'bodies'>, recipe: StoneBalanceReci
       const turn = angleDiff(bodies[i].rotation(), s.angle);
       traces[i].shift = Math.max(traces[i].shift, shift);
       traces[i].turn = Math.max(traces[i].turn, turn);
-      if (!failed && (shift > maxShift || turn > maxTurn)) failed = { index: i, step, dx, dy, turn };
+      if (!failed && (shift > maxShift + settle[i] || turn > maxTurn)) failed = { index: i, step, dx, dy, turn };
     }
     if (failed && !settleAtEnd) break;
     if (step % SLICE === 0) yield;
@@ -227,15 +269,24 @@ export async function checkBalanceSliced(recipe: StoneBalanceRecipe, pause: () =
 }
 
 function* checkSteps(R: Rapier, recipe: StoneBalanceRecipe): Generator<void, BalanceResult, void> {
+  if (needsFirm(recipe)) return yield* checkWith(R, recipe, true);
+  const result = yield* checkWith(R, recipe, false);
+  if (result.status === 'holds-nudge' || Math.max(0, ...layersOf(recipe.stones)) < FIRM.recheckLayers) return result;
+  return yield* checkWith(R, recipe, true);
+}
+
+function* checkWith(R: Rapier, recipe: StoneBalanceRecipe, firm: boolean): Generator<void, BalanceResult, void> {
+  const physics = firm ? FIRM.id : PHYSICS.id;
+  const settle = settleAllowance(recipe, firm);
   const P = PHYSICS;
   const holdSteps = Math.round(P.holdSeconds / P.dt);
-  const built = build(R, recipe);
+  const built = build(R, recipe, firm);
   let snapshot: ReturnType<World['takeSnapshot']>;
   let hold: WatchResult;
   let stateHash: string;
   try {
     snapshot = built.world.takeSnapshot();
-    hold = yield* watch(built, recipe, holdSteps, P.maxShift, P.maxTurn);
+    hold = yield* watch(built, recipe, holdSteps, P.maxShift, P.maxTurn, settle);
     stateHash = hashPoses(built.bodies);
   } finally {
     built.world.free();
@@ -245,7 +296,7 @@ function* checkSteps(R: Rapier, recipe: StoneBalanceRecipe): Generator<void, Bal
   if (hold.failed) {
     const f = hold.failed;
     return {
-      engine: ENGINE, physics: P.id, status: 'retune', heldSeconds: round(f.step * P.dt),
+      engine: ENGINE, physics, status: 'retune', heldSeconds: round(f.step * P.dt),
       failed: { stone: recipe.stones[f.index].id, reason: classify(f), at: round(f.step * P.dt) },
       stones: hold.traces.map(roundTrace), stateHash, steps,
     };
@@ -256,13 +307,12 @@ function* checkSteps(R: Rapier, recipe: StoneBalanceRecipe): Generator<void, Bal
   const nudgeSteps = Math.round(P.nudgeSeconds / P.dt);
   function* pushed(index: number, dir: 1 | -1) {
     const world = R.World.restoreSnapshot(snapshot);
-    world.timestep = P.dt;
-    world.numSolverIterations = P.solverIterations;
+    tune(world, firm);
     const ordered = recipe.stones.map((_, i) => world.getRigidBody(built.bodies[i].handle));
     const target = ordered[index];
     target.applyImpulse({ x: dir * P.nudgeSpeed * target.mass(), y: 0 }, true);
     try {
-      const r = yield* watch({ world, bodies: ordered }, recipe, nudgeSteps, P.nudgeMaxShift, P.nudgeMaxTurn, true);
+      const r = yield* watch({ world, bodies: ordered }, recipe, nudgeSteps, P.nudgeMaxShift, P.nudgeMaxTurn, settle, true);
       steps += nudgeSteps;
       return !r.failed;
     } finally {
@@ -276,7 +326,7 @@ function* checkSteps(R: Rapier, recipe: StoneBalanceRecipe): Generator<void, Bal
     nudge.push({ stone: recipe.stones[i].id, left, right });
   }
   return {
-    engine: ENGINE, physics: P.id, status: nudge.every((n) => n.left && n.right) ? 'holds-nudge' : 'holds', heldSeconds: P.holdSeconds,
+    engine: ENGINE, physics, status: nudge.every((n) => n.left && n.right) ? 'holds-nudge' : 'holds', heldSeconds: P.holdSeconds,
     nudge, stones: hold.traces.map(roundTrace), stateHash, steps,
   };
 }
@@ -303,10 +353,11 @@ export interface Simulation {
 /**
  * Same world as the check, stepped by the caller — used to show what the check saw.
  * With `contacts`, each step is also read for impacts and slides (read-only; the run is unchanged).
+ * `physics`: the version a result names, so the replay runs the same way (default: chosen from the piece).
  */
-export async function createSimulation(recipe: StoneBalanceRecipe, options: { contacts?: boolean } = {}): Promise<Simulation> {
+export async function createSimulation(recipe: StoneBalanceRecipe, options: { contacts?: boolean; physics?: string } = {}): Promise<Simulation> {
   const R = await loadRapier();
-  const { world, bodies, floor } = build(R, recipe);
+  const { world, bodies, floor } = build(R, recipe, options.physics ? options.physics === FIRM.id : needsFirm(recipe));
   const reader = options.contacts
     ? createContactReader(world, [
       { index: FLOOR, body: floor, colliders: [floor.collider(0)], fixed: true },

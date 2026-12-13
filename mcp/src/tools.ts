@@ -132,6 +132,7 @@ export type LinkTool =
   | 'singing-bowl'
   | 'drone-show'
   | 'lightstick'
+  | 'fluid-lab'
   | 'gravitational-waves'
   | 'story-lab';
 export const LINK_TOOLS: LinkTool[] = [

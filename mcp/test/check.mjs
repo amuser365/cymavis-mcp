@@ -54,6 +54,8 @@ assert.deepEqual(tools.map((t) => t.name).sort(), [
   'cymatics_frequency',
   'cymatics_link',
   'cymavis_catalog',
+  'cymavis_fluid_compose',
+  'cymavis_fluid_preview',
   'cymavis_rock_analyze',
   'cymavis_rock_catalog',
   'cymavis_rock_create',
@@ -68,6 +70,21 @@ assert.deepEqual(tools.map((t) => t.name).sort(), [
   'sand_track_library',
   'storyscape_recipe',
 ]);
+
+// Fluid Lab: a checked link, the same work in the preview, bad input refused
+{
+  const work = { title: 'Check', strokes: [{ at: 0, seconds: 1, from: [0.2, 0.5], to: [0.7, 0.5] }], picture: 1 };
+  const c = await call('cymavis_fluid_compose', work);
+  assert.match(c.data.link.en, /^https:\/\/cymavis\.com\/fluid-lab#flow=[\w-]+$/);
+  assert.equal(c.data.work.strokes[0].width, 0.035);
+  assert.equal((await call('cymavis_share', { work_url: c.data.link.ko })).isError, false);
+  assert.equal((await call('cymavis_fluid_compose', { title: 'empty' })).isError, true);
+  assert.equal((await call('cymavis_fluid_compose', { ...work, title: 'see https://x.y' })).isError, true);
+  const p = await client.callTool({ name: 'cymavis_fluid_preview', arguments: { ...work, times: [0.5, 1] } }, undefined, { timeout: 120000 });
+  assert.equal(p.isError ?? false, false, p.content[0].text);
+  assert.equal(JSON.parse(p.content[0].text).link.en, c.data.link.en);
+  assert.ok(p.content[1].mimeType === 'image/jpeg' && p.content[1].data.length > 2000);
+}
 
 // Agent Studio share: same link rules as the website, pre-filled form, never submits
 {
@@ -217,7 +234,7 @@ assert.ok(lib.data.tracks.every((t) => t.thr.endsWith('.thr')));
 
 // Latest catalog and settings are bundled offline from the same source as /data/tools.json.
 const catalog = await call('cymavis_catalog');
-assert.equal(catalog.data.tools.length, 20);
+assert.equal(catalog.data.tools.length, 21);
 assert.equal(catalog.data.rendersMediaFiles, true);
 assert.equal(catalog.data.mediaRendering.video, false);
 for (const item of catalog.data.tools) {

@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.7.0 — unreleased
+## 0.8.0 — 2026-12-12
+
+- Add two Fluid Lab tools. `cymavis_fluid_compose` turns up to 24 timed ink strokes, two colours and a few flow settings into a checked work and a `cymavis.com/fluid-lab#flow=` link that anyone can open, replay and remix. `cymavis_fluid_preview` plays the same work with the website's own 2D flow solver in an installed Chrome/Chromium/Edge, offline, and returns one picture of up to four moments. Fine detail differs a little between devices and grid sizes.
+- `cymavis_share` and `cymavis_submit` accept Fluid Lab links. The catalog lists Fluid Lab (21 entries, catalog 2026-12-12.2).
+- `cymavis_rock_verify` checks pieces of five or more layers again with firmer contacts (sb-physics-3) when the standard check fails them, as the website does. Smaller pieces keep the same grades and hashes. The tools still take up to 8 objects; the page takes 100.
+- The eighteen existing tools and their inputs are unchanged.
+
+## 0.7.0 — 2026-12-12
 
 - Add seven Rock Balancing tools, all offline: `cymavis_rock_catalog`, `_create`, `_edit`, `_analyze`, `_verify`, `_suggest` and `_preview`. They compose stones, slabs and driftwood as a recipe and run the website's own deterministic 2D physics check. `_verify` returns the grade and a link that opens the piece on cymavis.com/rock-balancing (the link carries the recipe, never the grade). `_preview` returns a 512 px picture of the recipe drawn by the website's renderer; it needs an installed Chrome/Chromium/Edge.
 - `cymatics_link` builds Sound Orbit scenes through `settings`: scene, tone, mix and seed, plus city, view and constellation lines for Tonight's Sky (the real sky of the day the link is opened) and density, viewpoint and lightning for Tornado. Before, Sound Orbit was an entry link only.

@@ -30,6 +30,19 @@ copyFileSync(
   new URL('./dist/FONT-LICENSE.txt', import.meta.url),
 );
 
+// cymavis_fluid_preview: the website's fluid solver and its shaders.
+await build({
+  entryPoints: ['src/fluid-render-entry.ts'],
+  outfile: 'dist/fluid-runner.js',
+  bundle: true,
+  platform: 'browser',
+  format: 'iife',
+  target: 'chrome110',
+  minify: true,
+  legalComments: 'none',
+  logLevel: 'warning',
+});
+
 // cymavis_rock_preview: the website's stone renderer, with its photo loader swapped for one that takes embedded pictures.
 await build({
   entryPoints: ['src/rock-render-entry.ts'],

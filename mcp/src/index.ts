@@ -23,13 +23,15 @@ import {
   type LinkTool,
 } from './tools';
 
+import { registerFluidTools } from './fluid';
+
 declare const __VERSION__: string;
 
 const server = new McpServer(
   { name: 'cymavis', version: __VERSION__ },
   {
     instructions:
-      'CymaVis visualizes sound. Start with cymavis_catalog. Existing tools provide facts, links, sand tracks and Storyscape instructions. Use drone_show_link to compose a Drone Light Show (text, presets, drawn lines) as a share link. Use artwork_recipe for a versioned Interlock Line-up frame and artwork_render_png to save its actual PNG locally using an installed Chrome/Chromium/Edge. No browser is downloaded automatically. To share a finished work in Agent Studio (the community section of the CymaVis Showcase, published right away): either call cymavis_share for a pre-filled form the person submits, or, after showing the person exactly what will be public and getting their explicit OK, call cymavis_submit with confirm: true. cymavis_submit is the only tool that makes a network request. Rock Balancing (cymavis_rock_catalog, _create, _edit, _analyze, _verify, _suggest, _preview) composes balanced stone pieces as recipes, checks them with the same physics as the website and shows them as a picture, locally; verify returns the link that opens the piece on the website. Sound Orbit scenes (including Tonight\'s Sky, a real sky that changes every day) are composed with cymatics_link settings. No video renderer, hosted HTTP API or telemetry. Artwork links need the corresponding website deployment.',
+      'CymaVis visualizes sound. Start with cymavis_catalog. Existing tools provide facts, links, sand tracks and Storyscape instructions. Use drone_show_link to compose a Drone Light Show (text, presets, drawn lines) as a share link. Use cymavis_fluid_compose and cymavis_fluid_preview for abstract two-colour ink flows. Use artwork_recipe for a versioned Interlock Line-up frame and artwork_render_png to save its actual PNG locally using an installed Chrome/Chromium/Edge. No browser is downloaded automatically. To share a finished work in Agent Studio (the community section of the CymaVis Showcase, published right away): either call cymavis_share for a pre-filled form the person submits, or, after showing the person exactly what will be public and getting their explicit OK, call cymavis_submit with confirm: true. cymavis_submit is the only tool that makes a network request. Rock Balancing (cymavis_rock_catalog, _create, _edit, _analyze, _verify, _suggest, _preview) composes balanced stone pieces as recipes, checks them with the same physics as the website and shows them as a picture, locally; verify returns the link that opens the piece on the website. Sound Orbit scenes (including Tonight\'s Sky, a real sky that changes every day) are composed with cymatics_link settings. No video renderer, hosted HTTP API or telemetry. Artwork links need the corresponding website deployment.',
   },
 );
 
@@ -321,5 +323,6 @@ server.registerTool(
 );
 
 registerRockTools(server);
+registerFluidTools(server);
 
 await server.connect(new StdioServerTransport());

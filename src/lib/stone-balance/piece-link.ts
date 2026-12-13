@@ -7,13 +7,13 @@
 //   1~<title, base64url UTF-8>~<stone>~<stone>…
 //   natural: id.n.asset.version.scale.mirror.x.y.angle.fixed      shaped: id.kind.material.outline.x.y.angle.fixed
 import { hasLink } from '../agent-studio';
-import { naturalStone, recipe, validateRecipe, type Material, type StoneBalanceRecipe, type StoneSpec } from './recipe';
+import { MAX_STONES, naturalStone, recipe, validateRecipe, type Material, type StoneBalanceRecipe, type StoneSpec } from './recipe';
 import type { StoneKind, Vec } from './geometry';
 
 const VERSION = '1';
 const GRID = 1e4;
-/** Longer than any piece of 8 objects needs; refused before any work is done. */
-const MAX_CODE = 8000;
+/** Longer than any piece needs (a shaped stone takes up to about 330 characters); refused before any work is done. */
+const MAX_CODE = MAX_STONES * 340 + 400;
 
 const zig = (v: number) => { const n = Math.round(v * GRID); return (n < 0 ? -2 * n - 1 : 2 * n).toString(36); };
 function zag(s: string): number {
