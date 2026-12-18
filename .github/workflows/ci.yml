@@ -16,7 +16,7 @@ jobs:
       run:
         working-directory: mcp
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Ubuntu 24.04 runners block the unprivileged user namespaces Chrome's sandbox needs (artwork_render_png test).
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
         working-directory: .
