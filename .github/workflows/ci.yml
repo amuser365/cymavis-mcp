@@ -20,7 +20,7 @@ jobs:
       # Ubuntu 24.04 runners block the unprivileged user namespaces Chrome's sandbox needs (artwork_render_png test).
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
         working-directory: .
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
           cache: npm
